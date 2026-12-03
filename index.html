@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Media Monitor for Political Analysis</title>
+<meta name="description" content="Identify media sources per country, pick collection tools, and analyse collected social media data for early warning, triangulation, authenticity, spread and risk.">
+<link rel="stylesheet" href="css/style.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="logo" aria-hidden="true">◎</span>
+    <div>
+      <h1>Media Monitor</h1>
+      <p class="sub">Source mapping and social media analysis for political analysis</p>
+    </div>
+  </div>
+  <button class="btn ghost" id="openSettings" type="button">⚙ API &amp; settings</button>
+</header>
+
+<nav class="steps" id="steps" role="tablist">
+  <button role="tab" data-tab="sources" class="active">1 · Sources</button>
+  <button role="tab" data-tab="collect">2 · Collection</button>
+  <button role="tab" data-tab="data">3 · Data</button>
+  <button role="tab" data-tab="hate">4a · Hate speech</button>
+  <button role="tab" data-tab="triangulate">4b · Triangulation</button>
+  <button role="tab" data-tab="auth">4c · Authenticity</button>
+  <button role="tab" data-tab="spread">4d · Spread</button>
+  <button role="tab" data-tab="risk">4e · Risk</button>
+</nav>
+
+<main>
+<!-- 1. SOURCES -->
+<section class="panel active" id="tab-sources">
+  <div class="intro">
+    <h2>Identify relevant media sources</h2>
+    <p>Select one or more countries. You get audience-data links (Semrush, DataReportal, StatCounter) and, with an API key, an LLM assessment that searches the web and cites its sources. It covers who uses each source, access restrictions, and which actors you miss if you leave a source out.</p>
+  </div>
+  <div class="card">
+    <label for="countrySearch" class="lbl">Countries</label>
+    <div class="country-picker">
+      <input id="countrySearch" type="search" placeholder="Type a country…" autocomplete="off">
+      <ul id="countryResults" class="dropdown" hidden></ul>
+    </div>
+    <div id="countryChips" class="chips"></div>
+    <label class="lbl" for="caseFocus">Case focus (optional)</label>
+    <input id="caseFocus" type="text" placeholder="e.g. 2026 elections, Lake Chad crisis, refugee hosting, specific region…">
+  </div>
+  <div id="countryLinks"></div>
+  <div class="card">
+    <div class="row between">
+      <div>
+        <h3>LLM source assessment</h3>
+        <p class="muted small">Runs a cited web search for each country. Claims without a source are marked unverified. Always check the cited pages.</p>
+      </div>
+      <button class="btn primary" id="runSources" type="button">Assess sources</button>
+    </div>
+    <div id="sourcesStatus" class="status"></div>
+  </div>
+  <div id="sourcesResults"></div>
+</section>
+
+<!-- 2. COLLECTION -->
+<section class="panel" id="tab-collect">
+  <div class="intro">
+    <h2>Choose collection tools</h2>
+    <p>Tick sources in step 1, or add platforms here. Each platform is matched to tools from the <a href="https://edekeulenaar.github.io/eanalytics-2026/resources/cheat-sheet.html" target="_blank" rel="noopener">E-Analytics methods &amp; tool directory</a>, with cost, skill level and the fields you can expect in the export.</p>
+  </div>
+  <div class="card">
+    <label class="lbl">Platforms / sources to collect from</label>
+    <div id="platformChips" class="chips"></div>
+    <div class="row">
+      <select id="addPlatform"></select>
+      <button class="btn" id="addPlatformBtn" type="button">Add</button>
+    </div>
+  </div>
+  <div id="toolResults"></div>
+</section>
+
+<!-- 3. DATA -->
+<section class="panel" id="tab-data">
+  <div class="intro">
+    <h2>Upload collected data</h2>
+    <p>Upload CSV, XLSX, JSON or NDJSON (e.g. a Zeeschuimer export). You can add several files, one per platform, to build a cross-platform dataset. Files are processed in your browser and are not uploaded anywhere.</p>
+  </div>
+  <div class="card">
+    <div class="row wrap">
+      <div class="field">
+        <label class="lbl" for="fileInput">File</label>
+        <input id="fileInput" type="file" accept=".csv,.tsv,.xlsx,.xls,.json,.ndjson,.jsonl,.txt">
+      </div>
+      <div class="field">
+        <label class="lbl" for="filePlatform">Platform for this file (if no platform column)</label>
+        <input id="filePlatform" type="text" placeholder="e.g. X, Telegram, TikTok" list="platformList">
+        <datalist id="platformList"></datalist>
+      </div>
+      <button class="btn ghost" id="loadSample" type="button">Load sample dataset</button>
+    </div>
+    <div id="mappingBox" hidden>
+      <h3>Map columns</h3>
+      <p class="muted small">Columns were guessed. Text and date are needed for most analyses. Author is needed for per-actor and authenticity analysis.</p>
+      <div id="mappingGrid" class="mapping"></div>
+      <div class="row">
+        <button class="btn primary" id="addFileBtn" type="button">Add to dataset</button>
+        <button class="btn ghost" id="cancelFileBtn" type="button">Cancel</button>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="row between">
+      <h3>Dataset</h3>
+      <div class="row">
+        <button class="btn ghost" id="exportData" type="button">Export CSV</button>
+        <button class="btn ghost danger" id="clearData" type="button">Clear</button>
+      </div>
+    </div>
+    <div id="datasetSummary" class="kpis"></div>
+    <div id="datasetFiles"></div>
+    <div id="datasetPreview" class="table-wrap"></div>
+  </div>
+</section>
+
+<!-- 4a. HATE SPEECH -->
+<section class="panel" id="tab-hate">
+  <div class="intro">
+    <h2>Early warning &amp; hate speech detection</h2>
+    <p>Counts posts that match a context-specific lexicon, as absolute numbers and as a share of all posts: overall, over time and per actor. Lexicon matching misses coded language and over-counts reclaimed or quoted uses, so read a sample of the matches before reporting.</p>
+  </div>
+  <div class="grid2">
+    <div class="card">
+      <h3>Lexicon</h3>
+      <p class="muted small">One term per line. Optional: <code>term, category, weight</code>. Use <code>*</code> as a wildcard (e.g. <code>cockroach*</code>).</p>
+      <textarea id="lexicon" rows="12" placeholder="cockroach*, dehumanising, 3&#10;traitor, delegitimising, 1"></textarea>
+      <div class="row wrap">
+        <input id="lexiconFile" type="file" accept=".csv,.txt,.xlsx">
+        <button class="btn" id="suggestLexicon" type="button">Suggest terms with LLM</button>
+      </div>
+      <div id="lexiconStatus" class="status"></div>
+    </div>
+    <div class="card">
+      <h3>Options</h3>
+      <label class="lbl" for="hateGranularity">Time unit</label>
+      <select id="hateGranularity"><option value="day">Day</option><option value="week" selected>Week</option><option value="month">Month</option></select>
+      <label class="check"><input type="checkbox" id="hateWeighted"> Use term weights (severity score)</label>
+      <label class="check"><input type="checkbox" id="hateWholeWord" checked> Match whole words only</label>
+      <label class="lbl" for="hateMinPosts">Minimum posts per actor in the actor table</label>
+      <input id="hateMinPosts" type="number" value="1" min="1">
+      <button class="btn primary" id="runHate" type="button">Run analysis</button>
+    </div>
+  </div>
+  <div id="hateResults"></div>
+</section>
+
+<!-- 4b. TRIANGULATION -->
+<section class="panel" id="tab-triangulate">
+  <div class="intro">
+    <h2>Actor triangulation</h2>
+    <p>Classify actors against criteria you define, for example alignment with the <a href="https://www.un.org/en/about-us/un-charter/full-text" target="_blank" rel="noopener">UN Charter</a> or the <a href="https://hr.un.org/en/un-values-and-behaviours-framework" target="_blank" rel="noopener">UN Values and Behaviours Framework</a>. Score each actor yourself, add external data, or ask the LLM for a cited first assessment that you then review.</p>
+  </div>
+  <div class="grid2">
+    <div class="card">
+      <div class="row between"><h3>Criteria</h3>
+        <select id="criteriaPreset">
+          <option value="">Load preset…</option>
+          <option value="charter">UN Charter principles</option>
+          <option value="values">UN Values &amp; Behaviours</option>
+          <option value="both">Both</option>
+        </select>
+      </div>
+      <p class="muted small">Score each criterion from −2 (clearly contrary) to +2 (clearly aligned). Weights multiply the score.</p>
+      <div id="criteriaList"></div>
+      <button class="btn ghost" id="addCriterion" type="button">+ Add criterion</button>
+    </div>
+    <div class="card">
+      <h3>Labels</h3>
+      <p class="muted small">An actor gets the first label whose minimum score (weighted average, −2 to +2) it reaches. Order from highest to lowest.</p>
+      <div id="labelList"></div>
+      <button class="btn ghost" id="addLabel" type="button">+ Add label</button>
+      <h3 class="mt">External data</h3>
+      <p class="muted small">Optional CSV/XLSX with an <code>actor</code> column (matching author names) plus any attributes (role, party, sanctions listing, ACLED events…).</p>
+      <input id="externalFile" type="file" accept=".csv,.xlsx,.xls">
+      <div id="externalStatus" class="small muted"></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="row between wrap">
+      <h3>Actors</h3>
+      <div class="row wrap">
+        <input id="actorFilter" type="search" placeholder="Filter actors…">
+        <select id="actorTop"><option value="20">Top 20 by posts</option><option value="50">Top 50</option><option value="all">All</option></select>
+        <button class="btn" id="llmAssessActors" type="button">LLM-assess selected</button>
+        <button class="btn ghost" id="exportActors" type="button">Export CSV</button>
+      </div>
+    </div>
+    <div id="triStatus" class="status"></div>
+    <div id="actorTable" class="table-wrap"></div>
+  </div>
+</section>
+
+<!-- 4c. AUTHENTICITY -->
+<section class="panel" id="tab-auth">
+  <div class="intro">
+    <h2>Account authenticity</h2>
+    <p>A transparent, BotOrNot-style heuristic computed from your dataset: posting rate, regularity, 24-hour activity, duplicate content, repost share, account age, follower ratio and handle pattern. It also flags coordinated posting (the same text from several accounts within a short window). These are signals, not verdicts. Check flagged accounts by hand or with a dedicated service.</p>
+  </div>
+  <div class="card">
+    <h3>Feature weights</h3>
+    <div id="botWeights" class="weights"></div>
+    <div class="row wrap">
+      <label class="field">Flag threshold <input id="botThreshold" type="number" step="0.05" min="0" max="1" value="0.6"></label>
+      <label class="field">Coordination window (minutes) <input id="coordWindow" type="number" min="1" value="10"></label>
+      <label class="field">Min. accounts sharing a text <input id="coordMin" type="number" min="2" value="3"></label>
+      <button class="btn primary" id="runAuth" type="button">Score accounts</button>
+    </div>
+  </div>
+  <div id="authResults"></div>
+</section>
+
+<!-- 4d. SPREAD -->
+<section class="panel" id="tab-spread">
+  <div class="intro">
+    <h2>Information spread</h2>
+    <p>Track a word, phrase, hashtag, URL or the text of a post over time, within one platform or across platforms. You get when it first appeared on each platform, who amplified it and how fast it crossed over.</p>
+  </div>
+  <div class="card">
+    <div class="row wrap">
+      <div class="field grow">
+        <label class="lbl" for="spreadQuery">Item to track</label>
+        <input id="spreadQuery" type="text" placeholder="#hashtag, a phrase, https://example.com/article, or paste a post">
+      </div>
+      <div class="field">
+        <label class="lbl" for="spreadMode">Match</label>
+        <select id="spreadMode">
+          <option value="contains">Contains (case-insensitive)</option>
+          <option value="word">Whole word / phrase</option>
+          <option value="url">URL (normalised)</option>
+          <option value="fuzzy">Similar post text (≥ 60% word overlap)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label class="lbl" for="spreadGran">Time unit</label>
+        <select id="spreadGran"><option value="hour">Hour</option><option value="day" selected>Day</option><option value="week">Week</option></select>
+      </div>
+      <button class="btn primary" id="runSpread" type="button">Trace</button>
+    </div>
+  </div>
+  <div id="spreadResults"></div>
+</section>
+
+<!-- 4e. RISK -->
+<section class="panel" id="tab-risk">
+  <div class="intro">
+    <h2>Risk benchmarks</h2>
+    <p>Define what counts as rising risk, for example "the hate speech share rises more than 50% above its baseline", and see each indicator's status in the latest period. Indicators use the lexicon, authenticity scores and spread query from the other tabs.</p>
+  </div>
+  <div class="card">
+    <div class="row between wrap"><h3>Indicators</h3>
+      <div class="row">
+        <select id="riskGran"><option value="day">Daily</option><option value="week" selected>Weekly</option><option value="month">Monthly</option></select>
+        <button class="btn ghost" id="addIndicator" type="button">+ Add indicator</button>
+        <button class="btn primary" id="runRisk" type="button">Evaluate</button>
+      </div>
+    </div>
+    <div id="indicatorList"></div>
+  </div>
+  <div id="riskResults"></div>
+</section>
+</main>
+
+<footer class="foot">
+  <p>Data stays in your browser except text you choose to send to the LLM. Settings, lexicons, criteria and benchmarks are saved locally. <button class="linkbtn" id="exportProject" type="button">Export project</button> · <label class="linkbtn">Import project<input type="file" id="importProject" accept=".json" hidden></label></p>
+</footer>
+
+<dialog id="settings">
+  <form method="dialog" class="settings-form">
+    <h2>API &amp; settings</h2>
+    <p class="muted small">The LLM features call the Anthropic API directly from your browser with your own key. The key is stored only in this browser's local storage. Use a key with a spending limit, and do not use this on a shared computer.</p>
+    <label class="lbl" for="apiKey">Anthropic API key</label>
+    <input id="apiKey" type="password" placeholder="sk-ant-…" autocomplete="off">
+    <label class="lbl" for="model">Model</label>
+    <select id="model">
+      <option value="claude-opus-5-5">Claude Opus 5.5 (default)</option>
+      <option value="claude-sonnet-5-5">Claude Sonnet 5.5 (cheaper)</option>
+      <option value="claude-haiku-5-5">Claude Haiku 5.5 (cheapest)</option>
+    </select>
+    <label class="lbl" for="maxSearches">Max web searches per request</label>
+    <input id="maxSearches" type="number" min="1" max="20" value="8">
+    <label class="check"><input type="checkbox" id="rememberKey" checked> Remember key in this browser</label>
+    <div class="row">
+      <button class="btn primary" value="save" id="saveSettings">Save</button>
+      <button class="btn ghost" value="cancel">Close</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast" hidden></div>
+
+<script src="js/data.js"></script>
+<script src="js/store.js"></script>
+<script src="js/analysis.js"></script>
+<script type="module" src="js/llm.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

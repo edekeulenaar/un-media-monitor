@@ -1,0 +1,8 @@
+# Sample lexicon for the fictional demo dataset. Replace with a context-specific lexicon.
+cockroach*, dehumanising, 3
+vermin, dehumanising, 3
+invader*, dehumanising, 2
+traitor*, delegitimising, 1
+drive the * out, incitement, 3
+must be removed, incitement, 3
+clean the country, incitement, 3
