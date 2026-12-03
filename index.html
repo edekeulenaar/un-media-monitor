@@ -279,6 +279,17 @@
   <form method="dialog" class="settings-form">
     <h2>API &amp; settings</h2>
     <p class="muted small">The LLM features call the Anthropic API directly from your browser with your own key. The key is stored only in this browser's local storage. Use a key with a spending limit, and do not use this on a shared computer.</p>
+    <details class="keyhelp">
+      <summary>How do I get an API key?</summary>
+      <ol>
+        <li>Go to the <a href="https://platform.claude.com/" target="_blank" rel="noopener">Claude Developer Platform</a> and sign up or log in. This is a separate account from a Claude.ai chat subscription.</li>
+        <li>Open <a href="https://platform.claude.com/settings/billing" target="_blank" rel="noopener">Billing</a> and add credit. The API is pay-as-you-go: a few dollars covers many assessments. If your organisation has an Anthropic account, ask your IT or data team for a key instead.</li>
+        <li>Under <a href="https://platform.claude.com/settings/limits" target="_blank" rel="noopener">Limits</a>, set a monthly spend limit so costs can't run away.</li>
+        <li>Open <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">API keys</a>, click <b>Create key</b>, give it a name (e.g. "media monitor") and copy it. It starts with <code>sk-ant-</code> and is shown only once.</li>
+        <li>Paste it below and click <b>Save</b>.</li>
+      </ol>
+      <p class="small muted">Treat the key like a password: don't email it or put it in shared files. If it leaks, delete it on the API keys page and create a new one.</p>
+    </details>
     <label class="lbl" for="apiKey">Anthropic API key</label>
     <input id="apiKey" type="password" placeholder="sk-ant-…" autocomplete="off">
     <label class="lbl" for="model">Model</label>
