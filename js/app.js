@@ -261,21 +261,26 @@
   // =====================================================================
   // 3. DATA
   // =====================================================================
+  // Column detection. `names` are exact header names (case/separator-insensitive), in order of preference;
+  // `re` is a looser fallback; `not` excludes look-alike columns; `check` validates sample values.
+  const norm = c => String(c).split(".").pop().toLowerCase().replace(/[\s_\-]/g, "");
+  const BOOLISH = /^(true|false|yes|no|0|1|none|null|nan|)$/i;
   const FIELDS = [
-    { k: "text", label: "Text / content", re: /^(text|body|content|message|caption|full_?text|post_?text|description|desc|title|comment)$/i, re2: /text|body|content|message|caption/i },
-    { k: "date", label: "Date / timestamp", re: /^(date|timestamp|created_?at|time|datetime|published(_at)?|post_?date|create_?time|date_?utc)$/i, re2: /date|time|created/i },
-    { k: "author", label: "Author / account", re: /^(author|user(name)?|screen_?name|handle|account|channel|author_?username|user_?screen_?name|from|owner|uploader)$/i, re2: /author|user|handle|channel|account/i },
-    { k: "platform", label: "Platform", re: /^(platform|source|network|site|datasource)$/i },
-    { k: "url", label: "Post URL", re: /^(url|link|permalink|post_?url|tweet_?url|web_?link)$/i, re2: /url|link/i },
-    { k: "links", label: "Links in post", re: /^(links|urls|expanded_?urls|outlinks)$/i },
-    { k: "likes", label: "Likes / reactions", re: /^(likes?|like_?count|favou?rites?|favorite_?count|reactions?|digg_?count|hearts?)$/i, re2: /like|favou?rite|reaction/i },
-    { k: "shares", label: "Shares / reposts", re: /^(shares?|share_?count|retweets?|retweet_?count|reposts?|forwards?)$/i, re2: /share|retweet|repost|forward/i },
-    { k: "replies", label: "Replies / comments", re: /^(replies|reply_?count|comments?|comment_?count)$/i, re2: /repl|comment/i },
-    { k: "views", label: "Views / plays", re: /^(views?|view_?count|plays?|play_?count|impressions)$/i, re2: /view|play|impression/i },
-    { k: "followers", label: "Author followers", re: /^(followers?|followers_?count|author_?followers|subscribers?|fans)$/i, re2: /follower|subscriber/i },
-    { k: "following", label: "Author following", re: /^(following|friends_?count|following_?count|followings?)$/i, re2: /following|friends/i },
-    { k: "accountCreated", label: "Account creation date", re: /^(account_?created(_at)?|user_?created(_at)?|author_?created(_at)?|joined)$/i, re2: /user.*created|account.*created|joined/i },
-    { k: "isRepost", label: "Is repost (true/false)", re: /^(is_?repost|is_?retweet|retweeted|is_?forward)$/i },
+    { k: "text", label: "Text / content", names: ["body", "text", "fulltext", "content", "message", "posttext", "tweettext", "videotitle", "title", "caption", "description", "comment", "commenttext", "textdisplay", "textoriginal"], re: /text|body|content|message|title/, not: /url|link|id$|count|lang|avatar|thumbnail|quote|label|category/, check: "text" },
+    { k: "text2", label: "Extra text (appended, e.g. description)", names: ["videodescription", "description"], re: null, check: "text", optional: true },
+    { k: "date", label: "Date / timestamp", names: ["timestamp", "date", "createdat", "publishedat", "publishedatsql", "datetime", "time", "postdate", "createtime", "dateutc", "published", "created"], re: /date|time|published|created/, not: /unix|account|user|author|update|edit/, check: "date" },
+    { k: "author", label: "Author / account", names: ["author", "username", "screenname", "handle", "authorname", "channeltitle", "channelname", "channel", "account", "user", "authorusername", "owner", "uploader", "from", "authordisplayname"], re: /author|user|handle|channel|account/, not: /id$|url|link|avatar|banner|bio|location|followers|following|likes|videos|fullname|verified|created|thumbnail/, check: "text" },
+    { k: "platform", label: "Platform", names: ["platform", "network", "datasource"], re: null },
+    { k: "url", label: "Post URL", names: ["link", "url", "postlink", "permalink", "posturl", "tweeturl", "tiktokurl", "videourl", "weblink"], re: /url|link/, not: /avatar|banner|thumbnail|music|image|author|profile|collected|video_url$|videourl_?raw/ },
+    { k: "links", label: "Links in post", names: ["urls", "links", "expandedurls", "outlinks"], re: null },
+    { k: "likes", label: "Likes / reactions", names: ["likes", "likecount", "favoritecount", "favourites", "reactions", "diggcount", "hearts", "votes"], re: /like|favou?rite|reaction/, not: /author|dislike/ },
+    { k: "shares", label: "Shares / reposts", names: ["shares", "sharecount", "retweetcount", "retweets", "reposts", "forwards"], re: /share|retweet|repost|forward/, not: /author|is/ },
+    { k: "replies", label: "Replies / comments", names: ["replies", "replycount", "comments", "commentcount"], re: /repl|comment/, not: /author|is|replied|replyto|text/ },
+    { k: "views", label: "Views / plays", names: ["views", "viewcount", "plays", "playcount", "impressioncount", "impressions"], re: /view|play|impression/, not: /author/ },
+    { k: "followers", label: "Author followers", names: ["followers", "authorfollowers", "followerscount", "subscribers", "subscribercount", "fans"], re: /follower|subscriber/ },
+    { k: "following", label: "Author following", names: ["following", "authorfollowing", "friendscount", "followingcount"], re: /following|friends/ },
+    { k: "accountCreated", label: "Account creation date", names: ["accountcreated", "accountcreatedat", "usercreatedat", "authorcreatedat", "joined"], re: /(user|account|author).*created|joined/, check: "date" },
+    { k: "isRepost", label: "Is repost (true/false)", names: ["isretweet", "isrepost", "retweeted", "isforward"], re: null },
   ];
   let pending = null;
 
@@ -294,7 +299,7 @@
       const wb = XLSX.read(await file.arrayBuffer(), { type: "array", cellDates: true });
       return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: "" });
     }
-    const text = await file.text();
+    const text = (await file.text()).replace(/^﻿/, "");
     if (/\.(ndjson|jsonl)$/.test(name) || (/\.json$/.test(name) && /^\s*\{[^\n]*\}\s*\n\s*\{/.test(text))) {
       return text.split(/\r?\n/).filter(l => l.trim()).map(l => { try { return flatten(JSON.parse(l)); } catch (e) { return null; } }).filter(Boolean);
     }
@@ -306,21 +311,65 @@
     return new Promise((res, rej) => Papa.parse(text, { header: true, skipEmptyLines: true, dynamicTyping: false, complete: r => res(r.data), error: rej }));
   }
 
-  function guessMapping(cols) {
-    const m = {};
-    const used = new Set();
-    // Zeeschuimer: prefer nested "data.*" fields
+  // Does this column's content fit the field?
+  function columnFits(recs, col, check) {
+    if (!check) return true;
+    const vals = recs.slice(0, 100).map(r => r[col]).filter(v => v != null && String(v).trim() !== "");
+    if (!vals.length) return false;
+    if (check === "date") return vals.filter(v => AN.parseDate(v) != null).length / vals.length >= 0.6;
+    // text: mostly non-boolean, non-numeric strings
+    const ok = vals.filter(v => !BOOLISH.test(String(v).trim()) && isNaN(Number(String(v).trim()))).length;
+    return ok / vals.length >= 0.6;
+  }
+  function avgLen(recs, col) {
+    const vals = recs.slice(0, 100).map(r => String(r[col] ?? ""));
+    return vals.reduce((s, v) => s + v.length, 0) / (vals.length || 1);
+  }
+
+  function guessMapping(cols, recs) {
+    const m = {}, used = new Set();
+    const byNorm = {}; cols.forEach(c => { const n = norm(c); if (!(n in byNorm)) byNorm[n] = c; });
     FIELDS.forEach(f => {
-      let c = cols.find(c => !used.has(c) && f.re.test(c.split(".").pop()) && c.split(".").length <= 2);
-      if (!c) c = cols.find(c => !used.has(c) && f.re.test(c.split(".").pop()));
-      if (!c && f.re2) c = cols.find(c => !used.has(c) && f.re2.test(c));
-      if (c) { m[f.k] = c; used.add(c); }
+      let pick = null;
+      for (const n of f.names) {
+        const c = byNorm[n];
+        if (c && !used.has(c) && columnFits(recs, c, f.check)) { pick = c; break; }
+      }
+      if (!pick && f.re && !f.optional) {
+        pick = cols.find(c => !used.has(c) && f.re.test(norm(c)) && !(f.not && f.not.test(c.toLowerCase().replace(/\s/g, ""))) && columnFits(recs, c, f.check));
+      }
+      if (pick) { m[f.k] = pick; used.add(pick); }
     });
-    // Zeeschuimer X fields
+    // Last resort for text: the unmapped column with the longest strings
+    if (!m.text) {
+      const cand = cols.filter(c => !used.has(c) && columnFits(recs, c, "text") && !/url|link|http/i.test(c)).sort((a, b) => avgLen(recs, b) - avgLen(recs, a))[0];
+      if (cand) m.text = cand;
+    }
+    // Zeeschuimer raw NDJSON (X)
     if (cols.includes("data.legacy.full_text")) m.text = "data.legacy.full_text";
     if (cols.includes("data.legacy.created_at")) m.date = "data.legacy.created_at";
     if (cols.includes("data.core.user_results.result.legacy.screen_name")) m.author = "data.core.user_results.result.legacy.screen_name";
     return m;
+  }
+
+  // Platform from known export formats; never from loose filename words.
+  function detectPlatform(fileName, cols) {
+    const fn = fileName.toLowerCase(), n = new Set(cols.map(norm));
+    const zs = fn.match(/zeeschuimer-export-([a-z0-9.-]+?)(?:-\d{4}|\.)/);
+    const domains = { "twitter.com": "X", "x.com": "X", "tiktok.com": "TikTok", "instagram.com": "Instagram", "threads.net": "Threads", "threads.com": "Threads", "truthsocial.com": "Truth Social", "gab.com": "Gab", "pinterest.com": "Pinterest", "9gag.com": "9gag", "imgur.com": "Imgur", "douyin.com": "Douyin", "xiaohongshu.com": "RedNote", "weibo.com": "Weibo", "linkedin.com": "LinkedIn" };
+    if (zs) for (const [d, p] of Object.entries(domains)) if (zs[1].includes(d.split(".")[0])) return p;
+    if (n.has("videoid") || n.has("channelid") || n.has("authorchannelid") || /^videolist_|^comments_|^channels_/.test(fn)) return "YouTube";
+    if (n.has("tiktokurl") || (n.has("musicname") && n.has("plays"))) return "TikTok";
+    if (n.has("retweetcount") || n.has("isretweet") || n.has("quotecount")) return "X";
+    if (n.has("forwards") && (n.has("channel") || n.has("chat"))) return "Telegram";
+    // Whole-word platform names in the filename (long names only, to avoid false hits)
+    const words = fn.split(/[^a-z0-9]+/);
+    if (words.includes("yt")) return "YouTube";
+    if (words.includes("tg")) return "Telegram";
+    for (const p of ["youtube", "telegram", "facebook", "instagram", "tiktok", "twitter", "discord", "bluesky", "threads", "weibo", "rumble", "gettr"]) {
+      if (words.includes(p)) return REF.platforms.find(x => x.id.toLowerCase() === p)?.id || (p === "twitter" ? "X" : p);
+    }
+    return "";
   }
 
   $("#fileInput").onchange = async e => {
@@ -328,22 +377,20 @@
     try {
       const recs = await parseFile(file);
       if (!recs.length) return toast("No rows found in that file");
-      const cols = [...new Set(recs.slice(0, 200).flatMap(r => Object.keys(r)))];
-      pending = { name: file.name, recs, cols, map: guessMapping(cols) };
-      if (!$("#filePlatform").value) {
-        const p = REF.platforms.find(p => file.name.toLowerCase().includes(p.id.toLowerCase().split(" ")[0])) || (/zeeschuimer|tweet/i.test(file.name) ? { id: "X" } : null);
-        if (p) $("#filePlatform").value = p.id;
-      }
+      const cols = [...new Set(recs.slice(0, 200).flatMap(r => Object.keys(r)))].filter(c => c !== "");
+      pending = { name: file.name, recs, cols, map: guessMapping(cols, recs) };
+      $("#filePlatform").value = detectPlatform(file.name, cols);
       renderMapping();
     } catch (err) { toast("Could not read file: " + err.message); }
   };
   function renderMapping() {
     $("#mappingBox").hidden = false;
-    $("#mappingGrid").innerHTML = FIELDS.map(f => `<label>${esc(f.label)}<select data-k="${f.k}"><option value="">—</option>${pending.cols.map(c => `<option ${pending.map[f.k] === c ? "selected" : ""}>${esc(c)}</option>`).join("")}</select></label>`).join("") +
-      `<p class="small muted" style="grid-column:1/-1">${fmtN(pending.recs.length)} rows in <b>${esc(pending.name)}</b>. First text: “${esc(String(pending.recs[0][pending.map.text] ?? "").slice(0, 140))}”</p>`;
-    $$("#mappingGrid select").forEach(s => s.onchange = () => { pending.map[s.dataset.k] = s.value; });
+    const sample = c => { if (!c) return ""; const v = pending.recs.find(r => r[c] != null && String(r[c]).trim() !== ""); return v ? String(v[c]).slice(0, 70) : ""; };
+    $("#mappingGrid").innerHTML = FIELDS.map(f => `<label>${esc(f.label)}<select data-k="${f.k}"><option value="">—</option>${pending.cols.map(c => `<option ${pending.map[f.k] === c ? "selected" : ""}>${esc(c)}</option>`).join("")}</select><span class="small" data-sample="${f.k}" style="color:var(--text);opacity:.75;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(sample(pending.map[f.k]))}</span></label>`).join("") +
+      `<p class="small muted" style="grid-column:1/-1">${fmtN(pending.recs.length)} rows, ${pending.cols.length} columns in <b>${esc(pending.name)}</b>. The grey line under each field shows a sample value; check it before adding.</p>`;
+    $$("#mappingGrid select").forEach(s => s.onchange = () => { pending.map[s.dataset.k] = s.value; $(`[data-sample="${s.dataset.k}"]`).textContent = sample(s.value); });
   }
-  $("#cancelFileBtn").onclick = () => { pending = null; $("#mappingBox").hidden = true; $("#fileInput").value = ""; };
+  $("#cancelFileBtn").onclick = () => { pending = null; $("#mappingBox").hidden = true; $("#fileInput").value = ""; $("#filePlatform").value = ""; };
   $("#addFileBtn").onclick = () => {
     if (!pending) return;
     const m = pending.map, filePlat = $("#filePlatform").value.trim();
@@ -352,7 +399,7 @@
     const base = st.rows.length;
     const rows = pending.recs.map((r, i) => ({
       id: base + i,
-      text: r[m.text] != null ? String(r[m.text]) : "",
+      text: [m.text && r[m.text] != null ? String(r[m.text]) : "", m.text2 && r[m.text2] ? String(r[m.text2]) : ""].filter(Boolean).join("\n"),
       date: m.date ? AN.parseDate(r[m.date]) : null,
       author: m.author ? String(r[m.author] ?? "").replace(/^@/, "").trim() : "",
       platform: (m.platform && r[m.platform]) ? String(r[m.platform]) : filePlat,
@@ -370,7 +417,7 @@
     }));
     st.rows.push(...rows);
     st.files.push({ name: pending.name, platform: filePlat || "(from column)", count: rows.length, dated: rows.filter(r => r.date != null).length });
-    pending = null; $("#mappingBox").hidden = true; $("#fileInput").value = "";
+    pending = null; $("#mappingBox").hidden = true; $("#fileInput").value = ""; $("#filePlatform").value = "";
     renderDataset(); toast(`${fmtN(rows.length)} rows added`);
   };
 
@@ -378,7 +425,7 @@
     try {
       const txt = await (await fetch("sample/sample_posts.csv")).text();
       const recs = await new Promise(res => Papa.parse(txt, { header: true, skipEmptyLines: true, complete: r => res(r.data) }));
-      pending = { name: "sample_posts.csv", recs, cols: Object.keys(recs[0]), map: guessMapping(Object.keys(recs[0])) };
+      pending = { name: "sample_posts.csv", recs, cols: Object.keys(recs[0]), map: guessMapping(Object.keys(recs[0]), recs) };
       renderMapping(); $("#addFileBtn").click();
       if (!st.lexicon) { st.lexicon = await (await fetch("sample/sample_lexicon.txt")).text(); $("#lexicon").value = st.lexicon; STORE.save(); }
       if (!st.spreadQuery) { $("#spreadQuery").value = "https://example-news.org/article/dam-sabotage"; $("#spreadMode").value = "url"; }
