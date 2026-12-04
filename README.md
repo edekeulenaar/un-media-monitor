@@ -20,7 +20,11 @@ Uploaded data stays in the browser tab. Only text you explicitly send to the LLM
 
 ## LLM
 
-The app calls the Anthropic Messages API directly from the browser with the user's own key, using the official SDK, the web search tool for cited answers, and server-side refusal fallback. The default model is `claude-opus-5-5`; Sonnet 5.5 and Haiku 5.5 can be chosen in settings. Use a key with a spending limit.
+Users can paste their own Anthropic key (sent directly to Anthropic from the browser), or use a shared key through the proxy in [`proxy/`](proxy/README.md) if `js/config.js` sets `proxyUrl`. Never put a key in the site's code. The app uses the official SDK, the web search tool for cited answers, and server-side refusal fallback. The default model is `claude-opus-5-5`; Sonnet 5.5 and Haiku 5.5 can be chosen in settings. Use a key with a spending limit.
+
+## Demo
+
+`?demo` (the **View demo** button) loads `demo/project.json`, reruns every analysis and shows the results without saving anything to the visitor's browser. To publish your own analysis as the demo: click **Export project** in the footer, choose to include the dataset, and replace `demo/project.json` with the exported file.
 
 ## Run locally
 

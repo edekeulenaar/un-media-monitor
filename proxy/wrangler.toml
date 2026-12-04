@@ -1,0 +1,9 @@
+name = "media-monitor-proxy"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+
+[vars]
+ALLOWED_ORIGINS = "https://edekeulenaar.github.io,http://localhost:8765"
+MAX_PER_HOUR = "30"
+
+# The API key is a secret, set with:  npx wrangler secret put ANTHROPIC_API_KEY

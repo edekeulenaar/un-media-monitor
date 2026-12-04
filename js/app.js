@@ -88,9 +88,12 @@
     STORE.saveSettings();
     toast("Settings saved");
   };
+  const SHARED = !!(window.MM_CONFIG && window.MM_CONFIG.proxyUrl);
+  $("#sharedKeyNote").hidden = !SHARED;
+  $("#keyOptional").hidden = !SHARED;
   function needLLM() {
     if (!window.LLM) { toast("The LLM module is still loading or could not load. Check your connection."); return false; }
-    if (!STORE.settings.apiKey) { $("#openSettings").click(); toast("Add your API key first"); return false; }
+    if (!STORE.settings.apiKey && !SHARED) { $("#openSettings").click(); toast("Add your API key first"); return false; }
     return true;
   }
 
@@ -683,8 +686,11 @@
   // 4c. AUTHENTICITY
   // =====================================================================
   if (!st.botWeights) st.botWeights = Object.fromEntries(AN.botFeatures.map(f => [f.id, f.w]));
-  $("#botWeights").innerHTML = AN.botFeatures.map(f => `<label>${esc(f.label)}<input type="number" step="0.25" min="0" data-w="${f.id}" value="${st.botWeights[f.id] ?? f.w}"></label>`).join("");
-  $$("#botWeights input").forEach(i => i.onchange = () => { st.botWeights[i.dataset.w] = +i.value; STORE.save(); });
+  function renderBotWeights() {
+    if (!st.botWeights) st.botWeights = Object.fromEntries(AN.botFeatures.map(f => [f.id, f.w]));
+    $("#botWeights").innerHTML = AN.botFeatures.map(f => `<label>${esc(f.label)}<input type="number" step="0.25" min="0" data-w="${f.id}" value="${st.botWeights[f.id] ?? f.w}"></label>`).join("");
+    $$("#botWeights input").forEach(i => i.onchange = () => { st.botWeights[i.dataset.w] = +i.value; STORE.save(); });
+  }
 
   $("#runAuth").onclick = () => {
     if (!needData()) return;
@@ -783,12 +789,13 @@
   // =====================================================================
   // 4e. RISK
   // =====================================================================
-  if (!st.indicators) st.indicators = [
+  const defaultIndicators = () => [
     { name: "Hate speech share rising", metric: "hate_share", rule: "change", baseline: 4, amber: 25, red: 50 },
     { name: "Hate speech share level", metric: "hate_share", rule: "above", baseline: 4, amber: 5, red: 10 },
     { name: "Hate speech trend", metric: "hate_count", rule: "trend", baseline: 4, amber: 10, red: 25 },
     { name: "Inauthentic amplification", metric: "bot_share", rule: "above", baseline: 4, amber: 10, red: 20 },
   ];
+  if (!st.indicators) st.indicators = defaultIndicators();
   const ruleHelp = { above: "Value above threshold (% metrics in percent)", change: "% change vs average of previous N periods", trend: "Slope over last N periods, % of mean per period" };
   function renderIndicators() {
     $("#indicatorList").innerHTML = `<div class="indicator small muted" style="border:0;padding-bottom:0"><span>Name</span><span>Metric</span><span>Rule</span><span>Amber ≥</span><span>Red ≥</span><span></span></div>` + st.indicators.map((ind, i) => `<div class="indicator">
@@ -851,15 +858,74 @@
     });
   };
 
+  // ---------- analysis options (saved with the project) ----------
+  const UI_FIELDS = ["hateGranularity", "hateWeighted", "hateWholeWord", "hateMinPosts", "botThreshold", "coordWindow", "coordMin", "spreadMode", "spreadGran", "riskGran"];
+  function collectUI() {
+    st.ui = st.ui || {};
+    UI_FIELDS.forEach(id => { const el = document.getElementById(id); if (el) st.ui[id] = el.type === "checkbox" ? el.checked : el.value; });
+  }
+  function applyUI() {
+    UI_FIELDS.forEach(id => { const el = document.getElementById(id); const v = (st.ui || {})[id]; if (el && v != null) { if (el.type === "checkbox") el.checked = !!v; else el.value = v; } });
+  }
+  UI_FIELDS.forEach(id => { const el = document.getElementById(id); if (el) el.addEventListener("change", () => { collectUI(); STORE.save(); }); });
+
+  // Re-render every tab from state, then rerun the analyses the state has inputs for.
+  function refreshAll(runAnalyses) {
+    $("#caseFocus").value = st.caseFocus || "";
+    $("#lexicon").value = st.lexicon || "";
+    $("#spreadQuery").value = st.spreadQuery || "";
+    if (!st.indicators) st.indicators = defaultIndicators();
+    if (!st.labels || !st.labels.length) st.labels = REF.defaultLabels.slice();
+    st.criteria = st.criteria || []; st.actorScores = st.actorScores || {}; st.external = st.external || {};
+    st.assessments = st.assessments || {}; st.selectedSources = st.selectedSources || []; st.extraPlatforms = st.extraPlatforms || []; st.countries = st.countries || [];
+    renderBotWeights(); applyUI();
+    ["#hateResults", "#authResults", "#spreadResults", "#riskResults", "#sourcesResults"].forEach(s => $(s).innerHTML = "");
+    st.hateResult = null; st.botResults = null;
+    renderCountries(); renderDataset(); renderCriteria(); renderLabels(); renderIndicators(); renderCollection();
+    if (runAnalyses && st.rows.length) {
+      if ((st.lexicon || "").trim()) $("#runHate").click();
+      $("#runAuth").click();
+      if ((st.spreadQuery || "").trim()) $("#runSpread").click();
+      $("#runRisk").click();
+      renderActors();
+    }
+  }
+
   // ---------- project import/export ----------
-  $("#exportProject").onclick = () => download("media-monitor-project.json", STORE.exportProject(), "application/json");
+  $("#exportProject").onclick = () => {
+    collectUI();
+    const withData = st.rows.length ? confirm(`Include the dataset (${fmtN(st.rows.length)} posts) in the export?\n\nOK = yes, the file recreates the full analysis (needed for a demo)\nCancel = settings, lexicon, criteria, scores and LLM assessments only`) : false;
+    download(withData ? "media-monitor-project-with-data.json" : "media-monitor-project.json", STORE.exportProject(withData), "application/json");
+  };
   $("#importProject").onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
-    try { STORE.importProject(await f.text()); location.reload(); } catch (err) { toast("Invalid project file"); }
+    try { STORE.importProject(await f.text()); refreshAll(true); toast("Project imported"); }
+    catch (err) { toast("Invalid project file"); }
+    e.target.value = "";
   };
 
+  // ---------- demo mode ----------
+  async function startDemo() {
+    const banner = document.createElement("div");
+    banner.className = "demo-banner";
+    banner.innerHTML = `<span><b>Demo</b>: a finished example analysis. Nothing you change here is saved.</span> <a href="./" class="btn sm">Exit demo</a>`;
+    document.body.insertBefore(banner, document.body.firstChild);
+    try {
+      const res = await fetch("demo/project.json", { cache: "no-store" });
+      if (!res.ok) throw new Error("not found");
+      STORE.loadDemo(await res.json());
+      refreshAll(true);
+    } catch (err) {
+      console.error(err);
+      banner.innerHTML = `<span>${err.message === "not found" ? "No demo project is published yet." : "The demo could not be loaded: " + esc(err.message)}</span> <a href="./" class="btn sm">Back</a>`;
+    }
+  }
+  $("#openDemo").onclick = () => { location.href = "?demo#" + ($$("#steps button.active")[0]?.dataset.tab || "sources"); };
+
   // ---------- init ----------
+  renderBotWeights(); applyUI();
   renderCountries(); renderDataset(); renderCriteria(); renderLabels();
+  if (new URLSearchParams(location.search).has("demo")) { $("#openDemo").hidden = true; startDemo(); }
   const h = location.hash.slice(1);
   if (h && document.getElementById("tab-" + h)) showTab(h);
 })();

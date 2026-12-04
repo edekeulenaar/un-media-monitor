@@ -19,7 +19,10 @@
       <p class="sub">Source mapping and social media analysis for political analysis</p>
     </div>
   </div>
-  <button class="btn ghost" id="openSettings" type="button">⚙ API &amp; settings</button>
+  <div class="row">
+    <button class="btn ghost" id="openDemo" type="button">▶ View demo</button>
+    <button class="btn ghost" id="openSettings" type="button">⚙ API &amp; settings</button>
+  </div>
 </header>
 
 <nav class="steps" id="steps" role="tablist">
@@ -278,7 +281,8 @@
 <dialog id="settings">
   <form method="dialog" class="settings-form">
     <h2>API &amp; settings</h2>
-    <p class="muted small">The LLM features call the Anthropic API directly from your browser with your own key. The key is stored only in this browser's local storage. Use a key with a spending limit, and do not use this on a shared computer.</p>
+    <p id="sharedKeyNote" class="small" hidden style="background:var(--green-soft);color:var(--green);padding:8px 10px;border-radius:8px">A shared key is available, so the LLM features work without a key of your own. You can still add your own key below: it then goes directly to Anthropic and is not subject to the shared hourly limit.</p>
+    <p class="muted small">With your own key, the LLM features call the Anthropic API directly from your browser. The key is stored only in this browser's local storage. Use a key with a spending limit, and do not use this on a shared computer.</p>
     <details class="keyhelp">
       <summary>How do I get an API key?</summary>
       <ol>
@@ -290,7 +294,7 @@
       </ol>
       <p class="small muted">Treat the key like a password: don't email it or put it in shared files. If it leaks, delete it on the API keys page and create a new one.</p>
     </details>
-    <label class="lbl" for="apiKey">Anthropic API key</label>
+    <label class="lbl" for="apiKey">Your Anthropic API key <span id="keyOptional" hidden>(optional)</span></label>
     <input id="apiKey" type="password" placeholder="sk-ant-…" autocomplete="off">
     <label class="lbl" for="model">Model</label>
     <select id="model">
@@ -310,6 +314,7 @@
 
 <div id="toast" class="toast" hidden></div>
 
+<script src="js/config.js"></script>
 <script src="js/data.js"></script>
 <script src="js/store.js"></script>
 <script src="js/analysis.js"></script>

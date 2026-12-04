@@ -4,10 +4,14 @@ import Anthropic from "https://esm.sh/@anthropic-ai/sdk@0.121.0";
 
 const S = () => window.STORE.settings;
 
+const PROXY = (window.MM_CONFIG && window.MM_CONFIG.proxyUrl || "").replace(/\/+$/, "");
+
+// Personal key → call Anthropic directly. No personal key → use the shared-key proxy, if configured.
 function client() {
   const key = S().apiKey;
-  if (!key) throw new Error("No API key. Open “API & settings” and paste your Anthropic API key.");
-  return new Anthropic({ apiKey: key, dangerouslyAllowBrowser: true });
+  if (key) return new Anthropic({ apiKey: key, dangerouslyAllowBrowser: true });
+  if (PROXY) return new Anthropic({ apiKey: "shared-key-via-proxy", baseURL: PROXY, dangerouslyAllowBrowser: true, maxRetries: 1 });
+  throw new Error("No API key. Open “API & settings” and paste your Anthropic API key.");
 }
 
 function requestParams(system, messages, { search = true, maxTokens = 32000, effort = "medium" } = {}) {
@@ -175,5 +179,5 @@ Return ONLY JSON in a \`\`\`json fence:
   return data;
 }
 
-window.LLM = { assessSources, suggestLexicon, assessActor, ready: true };
+window.LLM = { assessSources, suggestLexicon, assessActor, ready: true, shared: !!PROXY };
 window.dispatchEvent(new Event("llm-ready"));

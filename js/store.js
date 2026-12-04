@@ -20,15 +20,18 @@ window.STORE = (function () {
     botResults: null,
     spreadQuery: "",
     indicators: null,
+    ui: {},                 // analysis options (time units, thresholds, spread mode)
   };
 
   function safeGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function safeSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* storage full or blocked */ } }
   function safeDel(k) { try { localStorage.removeItem(k); } catch (e) {} }
 
-  const persisted = ["countries", "caseFocus", "assessments", "selectedSources", "extraPlatforms", "lexicon", "criteria", "labels", "actorScores", "botWeights", "spreadQuery", "indicators"];
+  const persisted = ["countries", "caseFocus", "assessments", "selectedSources", "extraPlatforms", "lexicon", "criteria", "labels", "actorScores", "external", "botWeights", "spreadQuery", "indicators", "ui"];
+  let demo = false;
 
   function save() {
+    if (demo) return; // demo mode never overwrites the visitor's own saved project
     const o = {};
     persisted.forEach(k => o[k] = state[k]);
     safeSet(KEY, JSON.stringify(o));
@@ -38,16 +41,25 @@ window.STORE = (function () {
     if (!s) return;
     try { Object.assign(state, JSON.parse(s)); } catch (e) {}
   }
-  function exportProject() {
-    const o = {};
+  // includeData adds the uploaded posts so the whole analysis can be rebuilt elsewhere
+  function exportProject(includeData) {
+    const o = { format: "media-monitor-project", version: 2, exported: new Date().toISOString() };
     persisted.forEach(k => o[k] = state[k]);
-    return JSON.stringify(o, null, 2);
+    if (includeData) { o.rows = state.rows.map(r => { const c = Object.assign({}, r); Object.keys(c).forEach(k => { if (k.startsWith("_") || c[k] === null || c[k] === "" || c[k] === false) delete c[k]; }); return c; }); o.files = state.files; }
+    return JSON.stringify(o);
+  }
+  function applyProject(o) {
+    persisted.forEach(k => { if (k in o) state[k] = o[k]; });
+    if (Array.isArray(o.rows)) { state.rows = o.rows.map((r, i) => Object.assign({ id: i, text: "", author: "", platform: "", url: "", date: null }, r)); state.files = o.files || []; }
   }
   function importProject(json) {
     const o = JSON.parse(json);
-    persisted.forEach(k => { if (k in o) state[k] = o[k]; });
+    applyProject(o);
     save();
+    return o;
   }
+  function loadDemo(o) { demo = true; applyProject(o); }
+  const isDemo = () => demo;
 
   const settings = { apiKey: "", model: "claude-opus-5-5", maxSearches: 8, remember: true };
   function loadSettings() {
@@ -61,5 +73,5 @@ window.STORE = (function () {
   }
 
   load(); loadSettings();
-  return { state, save, exportProject, importProject, settings, saveSettings, safeDel };
+  return { state, save, exportProject, importProject, loadDemo, isDemo, settings, saveSettings, safeDel };
 })();
