@@ -53,4 +53,5 @@ Make sure that the demo (with source analysis, dummy datasets and analyses for I
   { title: "Demo vs. own analysis", text: "The demo mode must be set on Israel, with the source and other analyses ready. The non-demo mode can be clear and ready for custom analyses." },
   { title: "TikTok example", text: "Set the example for Israel (of choice of platforms and analysis) to TikTok." },
   { title: "Kyrgyzstan election case", text: "Let's change the case study to Kyrgryzstan's upcoming election. The analysis will now be about election-related rhetoric and delegitimisation." },
+  { title: "Instagram for Kyrgyzstan", text: "Yes, use Instagram" },
 ];
