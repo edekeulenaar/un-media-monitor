@@ -63,4 +63,12 @@ Make sure that the demo (with source analysis, dummy datasets and analyses for I
 * Then Sources, Collection, Rhetoric, etc.`,
   },
   { title: "Thinner demo banner (with a screenshot)", text: "Make this demo banner thinner so it doesn't take as much space." },
+  {
+    title: "Clean-up and triangulation (with screenshots)",
+    text: `* Remove this (screenshot 1).
+* Move "Analysis prompts, exactly as sent" to the bottom of the Prompt design page.
+* Remove "Methodological safeguards".
+* Fix messing padding.
+* Make the triangulation analysis much clearer -- and ready.`,
+  },
 ];

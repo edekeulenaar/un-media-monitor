@@ -195,3 +195,19 @@ pre.prompt{white-space:pre-wrap;word-wrap:break-word;font-family:var(--mono);fon
 .prompt-card h4{margin:12px 0 0;font-size:.85rem;color:var(--muted)}
 /* presentation flow */
 .step-nav{display:flex;justify-content:space-between;gap:10px;margin:22px 0 6px;padding-top:14px;border-top:1px solid var(--border)}
+.section-h.first{margin-top:4px}
+/* spacing: buttons directly after a form field */
+.card input + .btn, .card select + .btn, .card textarea + .btn, .card .check + .btn, .card input + .row, .card textarea + .row{margin-top:12px}
+/* triangulation */
+.tri-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.tri-step{display:flex;gap:10px;align-items:flex-start;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:10px 12px}
+.tri-step .n{flex:0 0 26px;height:26px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-weight:700;display:flex;align-items:center;justify-content:center}
+.tri-step .status-pill{font-size:.72rem;padding:1px 7px}
+@media (max-width:900px){.tri-steps{grid-template-columns:1fr 1fr}}
+table.heatmap th.hc{text-align:center;font-size:.78rem;min-width:84px;vertical-align:bottom}
+table.heatmap td.hcell{text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
+table.heatmap td.rationale{min-width:260px;max-width:420px}
+table.heatmap td.rationale details{margin-top:4px}
+.tri-method summary{cursor:pointer}
+.tri-method .card{box-shadow:none}
+.status-pill{white-space:nowrap}

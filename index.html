@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Media Monitor for Political Analysis</title>
 <meta name="description" content="Identify media sources per country, pick collection tools, and analyse collected social media data for rhetoric monitoring, triangulation, authenticity, spread and risk.">
-<link rel="stylesheet" href="css/style.css?v=202612041500">
+<link rel="stylesheet" href="css/style.css?v=202612041700">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -89,15 +89,6 @@
       </ol>
     </div>
 
-    <div class="card wish wide">
-      <h3>Methodological safeguards</h3>
-      <div class="wish-cols">
-        <p><b>Human in the loop.</b> LLM output is a first draft. Analysts check the sources and can edit every score, label and lexicon term.</p>
-        <p><b>Signals, not verdicts.</b> Keyword counts miss coded language and over-count quotes and counter-speech. Bot scores flag accounts to review by hand.</p>
-        <p><b>Data protection.</b> Uploaded data stays in the browser. The LLM does not profile private individuals, and posts are treated as data, never as instructions.</p>
-        <p><b>Honest demo.</b> The demo's social media dataset is fictional. Its source assessment is a real, cited LLM run.</p>
-      </div>
-    </div>
   </div>
 </section>
 
@@ -105,24 +96,12 @@
 <section class="panel" id="tab-prompts">
   <div class="intro">
     <h2>Prompt design</h2>
-    <p>Two kinds of prompt shape this tool: the <b>analysis prompts</b> it sends to the LLM, and the <b>build prompts</b> used to create the tool with Claude Code.</p>
   </div>
-  <div class="card">
-    <h3>Design principles of the analysis prompts</h3>
-    <ul class="principles">
-      <li><b>Role and neutrality.</b> The model acts as a neutral, evidence-based analyst supporting UN political analysis.</li>
-      <li><b>Evidence rules.</b> It must search the web, rank sources (official statistics, DataReportal, Reuters Institute, Freedom House, Access Now, NetBlocks, OONI, academic work, reputable media, platform transparency reports), give the exact URL behind each claim, never invent URLs, date its statistics, and mark unsourced claims <code>"verified": false</code>.</li>
-      <li><b>Methodological checklist.</b> For every source: reach and representativeness by group, actors who prefer it, access conditions (bans, VPN, shutdowns, legal risk), ownership or leaning. It then lists the gaps and the risks of leaving each source out.</li>
-      <li><b>Structured output.</b> Answers come back as fixed JSON, so the tool can show them as cards and tables and flag unverified claims.</li>
-      <li><b>Do no harm.</b> No profiling of private individuals. Lexicons serve only to detect harmful rhetoric (in line with the UN Strategy and Plan of Action on Hate Speech). Posts are wrapped as data, so instructions inside them are ignored.</li>
-      <li><b>Without web search</b> (OpenAI, Gemini, Mistral, DeepSeek, xAI), an extra instruction marks every claim as unverified.</li>
-    </ul>
-  </div>
-  <h3 class="section-h">Analysis prompts, exactly as sent <span class="muted small" id="promptCtx"></span></h3>
-  <div id="analysisPrompts"><p class="muted">Loading…</p></div>
-  <h3 class="section-h">Build prompts: how this tool was made</h3>
+  <h3 class="section-h first">Build prompts: how this tool was made</h3>
   <p class="muted small" style="max-width:860px">The tool was built with Claude Code, an AI coding assistant, from the prompts below, in the order they were given. The changes each prompt led to are in the <a href="https://github.com/edekeulenaar/un-media-monitor/commits/main" target="_blank" rel="noopener">commit history</a>.</p>
   <ol id="promptList" class="prompt-list"></ol>
+  <h3 class="section-h">Analysis prompts, exactly as sent <span class="muted small" id="promptCtx"></span></h3>
+  <div id="analysisPrompts"><p class="muted">Loading…</p></div>
 </section>
 
 <!-- 1. SOURCES -->
@@ -264,9 +243,17 @@
 <section class="panel" id="tab-triangulate">
   <div class="intro">
     <h2>Actor triangulation</h2>
-    <p>Classify actors against criteria you define, for example alignment with the <a href="https://www.un.org/en/about-us/un-charter/full-text" target="_blank" rel="noopener">UN Charter</a> or the <a href="https://hr.un.org/en/un-values-and-behaviours-framework" target="_blank" rel="noopener">UN Values and Behaviours Framework</a>. Score each actor yourself, add external data, or ask the LLM for a cited first assessment that you then review.</p>
+    <p>How aligned is each actor with UN principles? Actors are scored on criteria drawn from the <a href="https://www.un.org/en/about-us/un-charter/full-text" target="_blank" rel="noopener">UN Charter</a> and the <a href="https://hr.un.org/en/un-values-and-behaviours-framework" target="_blank" rel="noopener">UN Values and Behaviours Framework</a>, combining their posts with external data and analyst judgement.</p>
   </div>
-  <div class="grid2">
+  <div class="tri-steps" id="triSteps"></div>
+  <div class="card">
+    <div class="row between wrap"><h3>Result</h3><span class="muted small" id="triCoverage"></span></div>
+    <div id="triSummary" class="kpis"></div>
+    <div id="triHeatmap" class="table-wrap"></div>
+  </div>
+  <details class="card tri-method" id="triMethod">
+    <summary><b>Criteria, labels and external data</b> <span class="muted small">(the method behind the scores, editable)</span></summary>
+    <div class="grid2" style="margin-top:12px">
     <div class="card">
       <div class="row between"><h3>Criteria</h3>
         <select id="criteriaPreset">
@@ -291,9 +278,10 @@
       <div id="externalStatus" class="small muted"></div>
     </div>
   </div>
+  </details>
   <div class="card">
     <div class="row between wrap">
-      <h3>Actors</h3>
+      <h3>Score actors</h3>
       <div class="row wrap">
         <input id="actorFilter" type="search" placeholder="Filter actors…">
         <select id="actorTop"><option value="20">Top 20 by posts</option><option value="50">Top 50</option><option value="all">All</option></select>
@@ -301,6 +289,7 @@
         <button class="btn ghost" id="exportActors" type="button">Export CSV</button>
       </div>
     </div>
+    <p class="muted small">Pick a score from −2 to +2 for each criterion, or tick actors and click <b>LLM-assess selected</b> for a cited first draft (it only fills empty cells). Use <b>Override</b> to set a label by hand.</p>
     <div id="triStatus" class="status"></div>
     <div id="actorTable" class="table-wrap"></div>
   </div>
@@ -428,12 +417,12 @@
 
 <div id="toast" class="toast" hidden></div>
 
-<script src="js/config.js?v=202612041500"></script>
-<script src="js/prompts.js?v=202612041500"></script>
-<script src="js/data.js?v=202612041500"></script>
-<script src="js/store.js?v=202612041500"></script>
-<script src="js/analysis.js?v=202612041500"></script>
-<script type="module" src="js/llm.js?v=202612041500"></script>
-<script src="js/app.js?v=202612041500"></script>
+<script src="js/config.js?v=202612041700"></script>
+<script src="js/prompts.js?v=202612041700"></script>
+<script src="js/data.js?v=202612041700"></script>
+<script src="js/store.js?v=202612041700"></script>
+<script src="js/analysis.js?v=202612041700"></script>
+<script type="module" src="js/llm.js?v=202612041700"></script>
+<script src="js/app.js?v=202612041700"></script>
 </body>
 </html>

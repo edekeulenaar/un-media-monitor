@@ -660,6 +660,7 @@
   function renderActors() {
     renderCriteria(); renderLabels();
     const el = $("#actorTable");
+    renderTriResults();
     if (!st.rows.length) { el.innerHTML = `<p class="muted">Upload data in step 3 to list actors.</p>`; return; }
     const counts = {};
     st.rows.forEach(r => { if (!r.author) return; const c = counts[r.author] || (counts[r.author] = { author: r.author, posts: 0, hate: 0, platforms: new Set() }); c.posts++; if (r._hate) c.hate++; c.platforms.add(r.platform); });
@@ -697,6 +698,49 @@
     });
     $("#selAllActors").onchange = e => $$(".selActor", el).forEach(c => c.checked = e.target.checked);
   }
+  // ---------- triangulation: result overview ----------
+  const shortName = c => c.short || (c.name.length > 22 ? c.name.split(/[ &]+/).slice(0, 2).join(" ") : c.name);
+  function cellStyle(v) {
+    if (v == null || v === "") return "";
+    const a = 0.12 + Math.abs(v) / 2 * 0.5;
+    return v > 0 ? `background:rgba(31,122,77,${a})` : v < 0 ? `background:rgba(190,45,45,${a})` : "background:var(--surface2)";
+  }
+  function renderTriResults() {
+    const labs = st.labels.slice().sort((x, y) => y.min - x.min);
+    $("#triSteps").innerHTML = [
+      ["1", "Criteria", `${st.criteria.length} criteria from the UN Charter and the UN Values &amp; Behaviours Framework, each with a weight.`],
+      ["2", "Score", "Each actor gets −2 (clearly contrary) to +2 (clearly aligned) per criterion, from their posts, external data and analyst judgement (or an LLM draft)."],
+      ["3", "Combine", "Weighted average of the criterion scores, from −2 to +2."],
+      ["4", "Label", labs.map((l, i) => `<span class="status-pill ${l.color}">${esc(l.name)}</span> ${i < labs.length - 1 ? "≥ " + (+l.min).toFixed(2) : "below"}`).join(" ")],
+    ].map(([n, t, d]) => `<div class="tri-step"><div class="n">${n}</div><div><b>${t}</b><div class="small muted">${d}</div></div></div>`).join("");
+    const authors = [...new Set(st.rows.map(r => r.author).filter(Boolean))];
+    const posts = {}, hate = {};
+    st.rows.forEach(r => { if (!r.author) return; posts[r.author] = (posts[r.author] || 0) + 1; if (r._hate) hate[r.author] = (hate[r.author] || 0) + 1; });
+    const scored = authors.filter(a => actorScore(a).score != null || (st.actorScores[a] || {}).override)
+      .map(a => ({ a, sc: actorScore(a).score, lab: actorLabel(a), s: st.actorScores[a] || {} }))
+      .sort((x, y) => (y.sc ?? -9) - (x.sc ?? -9));
+    $("#triCoverage").textContent = authors.length ? `${scored.length} of ${authors.length} actors scored` : "";
+    if (!scored.length) {
+      $("#triMethod").open = true;
+      $("#triSummary").innerHTML = "";
+      $("#triHeatmap").innerHTML = `<p class="muted">No actors scored yet. ${st.rows.length ? "Score them in the table below, or let the LLM draft scores." : "Upload data in step 3 first."}</p>`;
+      return;
+    }
+    $("#triSummary").innerHTML = labs.map(l => `<div class="kpi ${l.color}"><div class="v">${scored.filter(x => x.lab && x.lab.name === l.name).length}</div><div class="k">${esc(l.name)}</div></div>`).join("")
+      + (authors.length > scored.length ? `<div class="kpi"><div class="v">${authors.length - scored.length}</div><div class="k">Not scored</div></div>` : "");
+    const thr = +($("#botThreshold") ? $("#botThreshold").value : 0.6) || 0.6;
+    const bot = st.botResults ? Object.fromEntries(st.botResults.accounts.map(x => [x.author, x.score])) : {};
+    $("#triHeatmap").innerHTML = `<table class="heatmap"><thead><tr><th>Actor</th>${st.criteria.map(c => `<th class="hc" title="${esc(c.name + ": " + (c.desc || ""))}">${esc(shortName(c))}${(c.weight || 1) !== 1 ? `<div class="small muted">×${c.weight}</div>` : ""}</th>`).join("")}<th class="num">Score</th><th>Label</th>${st.hateResult ? '<th class="num">Lexicon</th>' : ""}<th>Rationale</th></tr></thead><tbody>
+      ${scored.map(x => `<tr><td><b>${esc(x.a)}</b>${bot[x.a] != null && bot[x.a] >= thr ? ' <span class="tag warn" title="Flagged in 4c · Authenticity">likely automated</span>' : ""}<div class="small muted">${posts[x.a] || 0} posts</div></td>
+        ${st.criteria.map((c, i) => { const v = x.s.scores ? x.s.scores[i] : null; return `<td class="hcell" style="${cellStyle(v)}">${v == null || v === "" ? '<span class="muted">·</span>' : v > 0 ? "+" + v : v}</td>`; }).join("")}
+        <td class="num"><b>${x.sc == null ? "–" : (x.sc > 0 ? "+" : "") + x.sc.toFixed(2)}</b></td>
+        <td>${x.lab ? `<span class="status-pill ${x.lab.color}">${esc(x.lab.name)}</span>${x.s.override ? ' <span class="small muted">(override)</span>' : ""}` : "–"}</td>
+        ${st.hateResult ? `<td class="num">${fmtP((hate[x.a] || 0) / (posts[x.a] || 1))}</td>` : ""}
+        <td class="small rationale">${esc(x.s.notes || "")}${x.s.llm ? `<details><summary>LLM draft (${esc(x.s.llm.confidence || "?")} confidence)</summary><p>${esc(x.s.llm.justification || "")}</p><ul class="evidence">${(x.s.llm.evidence || []).slice(0, 5).map(e => `<li>${e.verified === false ? '<span class="tag unv">unverified</span>' : ""}${esc(e.claim)}${e.source && !safeUrl(e.source) ? ` <span class="muted">(${esc(e.source)})</span>` : ""}</li>`).join("")}</ul></details>` : ""}</td></tr>`).join("")}
+      </tbody></table>
+      <p class="muted small">Cells: green = aligned, red = contrary, darker = stronger; · = not enough evidence. Scores are analyst judgements on the evidence in the dataset, to be reviewed, not findings.</p>`;
+  }
+
   $("#actorFilter").oninput = () => renderActors();
   $("#actorTop").onchange = () => renderActors();
 
