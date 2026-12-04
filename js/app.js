@@ -226,7 +226,7 @@
           </article>`;
         }).join("")}</div>
         ${(a.gaps || []).length ? `<h3 class="mt">Gaps and risks of exclusion</h3>
-        <div class="table-wrap"><table class="gaps-table"><thead><tr><th>Excluded source</th><th>Severity</th><th>Actors not covered</th><th>Risk</th></tr></thead><tbody>
+        <div class="table-wrap"><table class="gaps-table"><thead><tr><th>If you exclude…</th><th>Severity</th><th>Actors not covered</th><th>Risk</th></tr></thead><tbody>
         ${a.gaps.slice().sort((x, y) => ({ high: 0, medium: 1, low: 2 }[x.severity] ?? 1) - ({ high: 0, medium: 1, low: 2 }[y.severity] ?? 1)).map(g => `<tr class="sev-${esc(g.severity || "medium")}"><td><b>${esc(g.if_excluded)}</b></td><td><span class="tag ${g.severity === "high" ? "bad" : g.severity === "low" ? "ok" : "warn"}">${esc(g.severity || "")}</span></td><td>${esc(g.missed_actors)}</td><td>${esc(g.risk)}</td></tr>`).join("")}
         </tbody></table></div>` : ""}
         ${(a.cross_cutting_risks || []).length ? `<h3 class="mt">Cross-cutting risks</h3><ul>${a.cross_cutting_risks.map(r => `<li>${esc(r)}</li>`).join("")}</ul>` : ""}
