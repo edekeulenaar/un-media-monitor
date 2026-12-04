@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Media Monitor for Political Analysis</title>
-<meta name="description" content="Identify media sources per country, pick collection tools, and analyse collected social media data for early warning, triangulation, authenticity, spread and risk.">
+<meta name="description" content="Identify media sources per country, pick collection tools, and analyse collected social media data for rhetoric monitoring, triangulation, authenticity, spread and risk.">
 <link rel="stylesheet" href="css/style.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
@@ -29,7 +29,7 @@
   <button role="tab" data-tab="sources" class="active">1 · Sources</button>
   <button role="tab" data-tab="collect">2 · Collection</button>
   <button role="tab" data-tab="data">3 · Data</button>
-  <button role="tab" data-tab="hate">4a · Hate speech</button>
+  <button role="tab" data-tab="hate">4a · Rhetoric</button>
   <button role="tab" data-tab="triangulate">4b · Triangulation</button>
   <button role="tab" data-tab="auth">4c · Authenticity</button>
   <button role="tab" data-tab="spread">4d · Spread</button>
@@ -127,17 +127,31 @@
   </div>
 </section>
 
-<!-- 4a. HATE SPEECH -->
+<!-- 4a. RHETORIC (keyword lexicons) -->
 <section class="panel" id="tab-hate">
   <div class="intro">
-    <h2>Early warning &amp; hate speech detection</h2>
-    <p>Counts posts that match a context-specific lexicon, as absolute numbers and as a share of all posts: overall, over time and per actor. Lexicon matching misses coded language and over-counts reclaimed or quoted uses, so read a sample of the matches before reporting.</p>
+    <h2>Rhetoric &amp; narrative monitoring</h2>
+    <p>Track any kind of rhetoric with a keyword lexicon you define: hate speech and incitement, mis- and disinformation narratives, anti-UN or anti-peacekeeping sentiment, election-related rhetoric, gendered attacks, or peace and reconciliation messaging. You get absolute counts and the share of all posts, overall, over time and per actor. Keyword matching misses coded language and over-counts quoted or ironic uses, so read a sample of the matches before reporting.</p>
   </div>
   <div class="grid2">
     <div class="card">
       <h3>Lexicon</h3>
-      <p class="muted small">One term per line. Optional: <code>term, category, weight</code>. Use <code>*</code> as a wildcard (e.g. <code>cockroach*</code>).</p>
-      <textarea id="lexicon" rows="12" placeholder="cockroach*, dehumanising, 3&#10;traitor, delegitimising, 1"></textarea>
+      <label class="lbl" for="rhetoricFocus">What are you tracking?</label>
+      <div class="row wrap">
+        <select id="rhetoricPreset">
+          <option value="">Choose a use case…</option>
+          <option>Hate speech and incitement to violence</option>
+          <option>Mis- and disinformation narratives</option>
+          <option>Anti-UN and anti-peacekeeping sentiment</option>
+          <option>Election-related rhetoric and delegitimisation</option>
+          <option>Gendered rhetoric and attacks on women in public life</option>
+          <option>Peace, dialogue and reconciliation messaging</option>
+          <option>Calls for protest or mobilisation</option>
+        </select>
+        <input id="rhetoricFocus" type="text" placeholder="…or describe it in your own words" style="flex:1;min-width:200px">
+      </div>
+      <p class="muted small">One term per line. Optional: <code>term, category, weight</code>. Use <code>*</code> as a wildcard (e.g. <code>mobilis*</code>). Categories let you compare sub-themes; weights give an intensity score.</p>
+      <textarea id="lexicon" rows="12" placeholder="peacekeep* go home, anti-UN, 2&#10;foreign occupiers, anti-UN, 3&#10;rigged, election delegitimisation, 1"></textarea>
       <div class="row wrap">
         <input id="lexiconFile" type="file" accept=".csv,.txt,.xlsx">
         <button class="btn" id="suggestLexicon" type="button">Suggest terms with LLM</button>
@@ -148,7 +162,7 @@
       <h3>Options</h3>
       <label class="lbl" for="hateGranularity">Time unit</label>
       <select id="hateGranularity"><option value="day">Day</option><option value="week" selected>Week</option><option value="month">Month</option></select>
-      <label class="check"><input type="checkbox" id="hateWeighted"> Use term weights (severity score)</label>
+      <label class="check"><input type="checkbox" id="hateWeighted"> Use term weights (intensity score)</label>
       <label class="check"><input type="checkbox" id="hateWholeWord" checked> Match whole words only</label>
       <label class="lbl" for="hateMinPosts">Minimum posts per actor in the actor table</label>
       <input id="hateMinPosts" type="number" value="1" min="1">
@@ -258,7 +272,7 @@
 <section class="panel" id="tab-risk">
   <div class="intro">
     <h2>Risk benchmarks</h2>
-    <p>Define what counts as rising risk, for example "the hate speech share rises more than 50% above its baseline", and see each indicator's status in the latest period. Indicators use the lexicon, authenticity scores and spread query from the other tabs.</p>
+    <p>Define what counts as rising risk, for example "the share of posts with incitement terms rises more than 50% above its baseline", and see each indicator's status in the latest period. Indicators use the lexicon, authenticity scores and spread query from the other tabs.</p>
   </div>
   <div class="card">
     <div class="row between wrap"><h3>Indicators</h3>

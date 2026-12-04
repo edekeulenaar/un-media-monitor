@@ -70,7 +70,7 @@ window.AN = (function () {
   const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const normText = s => (s || "").toLowerCase().normalize("NFKC").replace(/https?:\/\/\S+/g, "").replace(/[@#]\w+/g, m => m).replace(/[^\p{L}\p{N}@#\s]/gu, " ").replace(/\s+/g, " ").trim();
 
-  // ---------- lexicon / hate speech ----------
+  // ---------- lexicon / rhetoric (internal names say 'hate' for backward compatibility) ----------
   function compileLexicon(text, wholeWord) {
     const out = [];
     (text || "").split(/\r?\n/).forEach(line => {
@@ -321,10 +321,10 @@ window.AN = (function () {
   // ---------- risk ----------
   const riskMetrics = {
     volume: { label: "Post volume", fmt: v => Math.round(v) },
-    hate_count: { label: "Hate speech posts (count)", fmt: v => Math.round(v) },
-    hate_share: { label: "Hate speech share of posts (%)", fmt: v => (v * 100).toFixed(1) + "%", pct: true },
-    hate_severity: { label: "Hate severity per 1,000 posts", fmt: v => v.toFixed(1) },
-    hate_actors: { label: "Actors posting hate speech", fmt: v => Math.round(v) },
+    hate_count: { label: "Posts matching the lexicon (count)", fmt: v => Math.round(v) },
+    hate_share: { label: "Lexicon matches, share of posts (%)", fmt: v => (v * 100).toFixed(1) + "%", pct: true },
+    hate_severity: { label: "Lexicon intensity per 1,000 posts", fmt: v => v.toFixed(1) },
+    hate_actors: { label: "Actors using lexicon terms", fmt: v => Math.round(v) },
     bot_share: { label: "Share of posts by flagged accounts (%)", fmt: v => (v * 100).toFixed(1) + "%", pct: true },
     spread_count: { label: "Posts matching the spread query", fmt: v => Math.round(v) },
   };

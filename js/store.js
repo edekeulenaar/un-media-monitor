@@ -12,6 +12,7 @@ window.STORE = (function () {
     rows: [],               // normalized dataset rows
     files: [],              // [{name, platform, count}]
     lexicon: "",
+    rhetoricFocus: "",      // what the lexicon tracks (hate speech, disinformation, peace messaging…)
     criteria: [],
     labels: REF.defaultLabels.slice(),
     actorScores: {},        // author -> {scores:{critIdx:n}, notes, llm:{...}, override}
@@ -27,7 +28,7 @@ window.STORE = (function () {
   function safeSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* storage full or blocked */ } }
   function safeDel(k) { try { localStorage.removeItem(k); } catch (e) {} }
 
-  const persisted = ["countries", "caseFocus", "assessments", "selectedSources", "extraPlatforms", "lexicon", "criteria", "labels", "actorScores", "external", "botWeights", "spreadQuery", "indicators", "ui"];
+  const persisted = ["countries", "caseFocus", "assessments", "selectedSources", "extraPlatforms", "lexicon", "rhetoricFocus", "criteria", "labels", "actorScores", "external", "botWeights", "spreadQuery", "indicators", "ui"];
   let demo = false;
 
   function save() {

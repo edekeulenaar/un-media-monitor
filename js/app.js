@@ -463,10 +463,14 @@
   const needData = () => { if (!st.rows.length) { toast("Upload data in step 3 first"); return false; } return true; };
 
   // =====================================================================
-  // 4a. HATE SPEECH
+  // 4a. RHETORIC (keyword lexicon; hate speech is one use case)
   // =====================================================================
   $("#lexicon").value = st.lexicon || "";
   $("#lexicon").onchange = e => { st.lexicon = e.target.value; STORE.save(); };
+  $("#rhetoricFocus").value = st.rhetoricFocus || "";
+  $("#rhetoricFocus").onchange = e => { st.rhetoricFocus = e.target.value; STORE.save(); };
+  $("#rhetoricPreset").onchange = e => { if (e.target.value) { $("#rhetoricFocus").value = st.rhetoricFocus = e.target.value; STORE.save(); } e.target.value = ""; };
+  const focusLabel = () => (st.rhetoricFocus || "").trim();
   $("#lexiconFile").onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
     let lines;
@@ -482,7 +486,8 @@
     if (!needLLM()) return;
     const b = $("#suggestLexicon"), s = $("#lexiconStatus"); b.disabled = true;
     try {
-      const res = await LLM.suggestLexicon(st.countries, st.caseFocus, m => setStatus(s, spin(m)));
+      if (!focusLabel()) { setStatus(s, "Say what you are tracking first (choose a use case or describe it).", true); b.disabled = false; $("#rhetoricFocus").focus(); return; }
+      const res = await LLM.suggestLexicon(st.countries, st.caseFocus, focusLabel(), m => setStatus(s, spin(m)));
       const lines = (res.terms || []).map(t => `${t.term}, ${t.category || "uncategorised"}, ${t.weight || 1}`);
       const lx = $("#lexicon"); lx.value = (lx.value.trim() ? lx.value.trim() + "\n" : "") + "# LLM-suggested — review before use\n" + lines.join("\n");
       st.lexicon = lx.value; STORE.save();
@@ -506,12 +511,12 @@
     st.hateResult = res;
     const actorsWithHate = res.actors.filter(a => a.hate > 0).length;
     $("#hateResults").innerHTML = `
-      <div class="card"><h3>Overall</h3><div class="kpis">
+      <div class="card"><h3>Overall${focusLabel() ? ": " + esc(focusLabel()) : ""}</h3><div class="kpis">
         <div class="kpi"><div class="v">${fmtN(res.total)}</div><div class="k">Posts analysed</div></div>
-        <div class="kpi red"><div class="v">${fmtN(res.hatePosts)}</div><div class="k">Posts with lexicon matches</div></div>
-        <div class="kpi red"><div class="v">${fmtP(res.share)}</div><div class="k">Share of all posts</div></div>
+        <div class="kpi amber"><div class="v">${fmtN(res.hatePosts)}</div><div class="k">Posts matching the lexicon</div></div>
+        <div class="kpi amber"><div class="v">${fmtP(res.share)}</div><div class="k">Share of all posts</div></div>
         <div class="kpi"><div class="v">${fmtN(actorsWithHate)}</div><div class="k">Actors with ≥1 match</div></div>
-        ${weighted ? `<div class="kpi amber"><div class="v">${(res.total ? res.totalScore / res.total * 1000 : 0).toFixed(1)}</div><div class="k">Severity per 1,000 posts</div></div>` : ""}
+        ${weighted ? `<div class="kpi amber"><div class="v">${(res.total ? res.totalScore / res.total * 1000 : 0).toFixed(1)}</div><div class="k">Intensity per 1,000 posts</div></div>` : ""}
       </div>
       ${res.platforms.length > 1 ? `<div class="table-wrap" id="hatePlat"></div>` : ""}
       </div>
@@ -526,7 +531,7 @@
       { key: "hate", label: "Matches", num: true, render: r => fmtN(r.hate) }, { key: "share", label: "Share", num: true, render: r => fmtP(r.share) }], { sortKey: "share" });
     chart("hateChart", {
       data: { labels: res.periods.map(p => p.key), datasets: [
-        { type: "bar", label: weighted ? "Severity score" : "Posts with matches", data: res.periods.map(p => weighted ? p.score : p.hate), backgroundColor: "#c0392b99", yAxisID: "y" },
+        { type: "bar", label: weighted ? "Intensity score" : "Posts matching the lexicon", data: res.periods.map(p => weighted ? p.score : p.hate), backgroundColor: "#c6460099", yAxisID: "y" },
         { type: "line", label: "Share of posts (%)", data: res.periods.map(p => +(p.share * 100).toFixed(2)), borderColor: "#1a5fb4", backgroundColor: "#1a5fb4", yAxisID: "y1", tension: .25, pointRadius: 2 },
         { type: "line", label: "All posts", data: res.periods.map(p => p.posts), borderColor: "#7f8c8d", borderDash: [4, 4], pointRadius: 0, yAxisID: "y", hidden: true },
       ] },
@@ -537,7 +542,7 @@
       { key: "author", label: "Actor" }, { key: "platform", label: "Platform" },
       { key: "posts", label: "Posts", num: true }, { key: "hate", label: "Matches", num: true },
       { key: "share", label: "Share", num: true, render: r => `<div class="row" style="justify-content:flex-end">${fmtP(r.share)}<span class="bar risk" style="width:60px"><i style="width:${r.share * 100}%"></i></span></div>`, csv: r => (r.share * 100).toFixed(2) },
-      ...(weighted ? [{ key: "score", label: "Severity", num: true, render: r => r.score.toFixed(1) }] : []),
+      ...(weighted ? [{ key: "score", label: "Intensity", num: true, render: r => r.score.toFixed(1) }] : []),
       { key: "topTerms", label: "Top terms" },
     ];
     table($("#hateActors"), actorRows, acCols, { sortKey: "hate" });
@@ -624,7 +629,7 @@
     const extCols = [...new Set(Object.values(st.external).flatMap(o => Object.keys(o)))].slice(0, 4);
     const scoreOpts = v => `<option value="">–</option>${[2, 1, 0, -1, -2].map(n => `<option value="${n}" ${String(v) === String(n) ? "selected" : ""}>${n > 0 ? "+" + n : n}</option>`).join("")}`;
     const bot = st.botResults ? Object.fromEntries(st.botResults.accounts.map(a => [a.author, a.score])) : {};
-    el.innerHTML = `<table><thead><tr><th><input type="checkbox" id="selAllActors" title="Select all"></th><th>Actor</th><th class="num">Posts</th>${st.hateResult ? '<th class="num">Hate %</th>' : ""}${st.botResults ? '<th class="num">Bot score</th>' : ""}${extCols.map(c => `<th>${esc(c)}</th>`).join("")}${st.criteria.map((c, i) => `<th title="${esc(c.desc)}">${esc(c.name.length > 18 ? c.name.slice(0, 17) + "…" : c.name)}</th>`).join("")}<th class="num">Score</th><th>Label</th><th>Override</th><th>Notes</th></tr></thead><tbody>
+    el.innerHTML = `<table><thead><tr><th><input type="checkbox" id="selAllActors" title="Select all"></th><th>Actor</th><th class="num">Posts</th>${st.hateResult ? '<th class="num">Lexicon %</th>' : ""}${st.botResults ? '<th class="num">Bot score</th>' : ""}${extCols.map(c => `<th>${esc(c)}</th>`).join("")}${st.criteria.map((c, i) => `<th title="${esc(c.desc)}">${esc(c.name.length > 18 ? c.name.slice(0, 17) + "…" : c.name)}</th>`).join("")}<th class="num">Score</th><th>Label</th><th>Override</th><th>Notes</th></tr></thead><tbody>
       ${list.map(a => {
         const s = st.actorScores[a.author] || {};
         const ext = st.external[a.author.toLowerCase()] || {};
@@ -790,9 +795,9 @@
   // 4e. RISK
   // =====================================================================
   const defaultIndicators = () => [
-    { name: "Hate speech share rising", metric: "hate_share", rule: "change", baseline: 4, amber: 25, red: 50 },
-    { name: "Hate speech share level", metric: "hate_share", rule: "above", baseline: 4, amber: 5, red: 10 },
-    { name: "Hate speech trend", metric: "hate_count", rule: "trend", baseline: 4, amber: 10, red: 25 },
+    { name: "Lexicon share rising (e.g. hate speech)", metric: "hate_share", rule: "change", baseline: 4, amber: 25, red: 50 },
+    { name: "Lexicon share level", metric: "hate_share", rule: "above", baseline: 4, amber: 5, red: 10 },
+    { name: "Lexicon matches trending up", metric: "hate_count", rule: "trend", baseline: 4, amber: 10, red: 25 },
     { name: "Inauthentic amplification", metric: "bot_share", rule: "above", baseline: 4, amber: 10, red: 20 },
   ];
   if (!st.indicators) st.indicators = defaultIndicators();
@@ -819,7 +824,7 @@
     const spreadMatch = st.spreadQuery ? AN.makeMatcher(st.spreadQuery, $("#spreadMode").value) : null;
     const ctx = { lex, flagged, spreadMatch };
     const results = st.indicators.map(ind => {
-      const missing = (ind.metric.startsWith("hate") && !lex.length) ? "Add a lexicon in the Hate speech tab." : (ind.metric === "bot_share" && !flagged) ? "Run the Authenticity tab first." : (ind.metric === "spread_count" && !spreadMatch) ? "Set a query in the Spread tab first." : null;
+      const missing = (ind.metric.startsWith("hate") && !lex.length) ? "Add a lexicon in the Rhetoric tab." : (ind.metric === "bot_share" && !flagged) ? "Run the Authenticity tab first." : (ind.metric === "spread_count" && !spreadMatch) ? "Set a query in the Spread tab first." : null;
       if (missing) return { ind, missing };
       const ev = AN.evaluate(AN.metricSeries(st.rows, ind.metric, gran, ctx), ind);
       return { ind, ev, last: ev[ev.length - 1] };
@@ -874,6 +879,7 @@
     $("#caseFocus").value = st.caseFocus || "";
     $("#lexicon").value = st.lexicon || "";
     $("#spreadQuery").value = st.spreadQuery || "";
+    $("#rhetoricFocus").value = st.rhetoricFocus || "";
     if (!st.indicators) st.indicators = defaultIndicators();
     if (!st.labels || !st.labels.length) st.labels = REF.defaultLabels.slice();
     st.criteria = st.criteria || []; st.actorScores = st.actorScores || {}; st.external = st.external || {};

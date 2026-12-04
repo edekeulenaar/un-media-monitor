@@ -139,16 +139,18 @@ Return ONLY a JSON object (inside a \`\`\`json fence) with this shape:
   return data;
 }
 
-async function suggestLexicon(countries, caseFocus, onStatus) {
+async function suggestLexicon(countries, caseFocus, focus, onStatus) {
   const names = countries.map(c => c.name).join(", ");
-  const system = `You help build context-specific hate speech and early-warning lexicons for UN monitoring, following the UN Strategy and Plan of Action on Hate Speech. The lexicon is used only to detect and count harmful speech, never to produce it.\n\n${VERIFY_RULES}`;
+  const system = `You help UN political analysts build context-specific keyword lexicons to monitor rhetoric and narratives in social media data (for example hate speech and incitement, mis- and disinformation narratives, anti-UN sentiment, election rhetoric, gendered attacks, or peace and reconciliation messaging). For harmful rhetoric, follow the UN Strategy and Plan of Action on Hate Speech: the lexicon is used only to detect and count it, never to produce it.\n\n${VERIFY_RULES}`;
   const prompt = `Context: ${names}${caseFocus ? ` — ${caseFocus}` : ""}.
-Search for existing documented lexicons and research (e.g. PeaceTech Lab hateful-terms lexicons, Hatebase, academic studies, UN or NGO monitoring reports) for this context. Propose 15–40 terms in the local languages used online (include transliterations and common spelling variants; use * for word-stem wildcards).
-Categories: dehumanising, ethnic/religious slur, incitement to violence, delegitimising, gendered, conspiracy/disinformation marker.
-Weight: 3 = incitement or dehumanisation, 2 = slur, 1 = contextual or ambiguous term.
+Rhetoric to track: ${focus}
+
+Search for existing documented lexicons, keyword lists and research on this kind of rhetoric in this context (e.g. PeaceTech Lab lexicons, Hatebase, fact-checkers' narrative trackers, academic studies, UN or NGO monitoring reports). Propose 15–40 keywords or short phrases in the languages actually used online in this context (include transliterations and common spelling variants; use * for word-stem wildcards).
+Group them into 3–7 short categories (sub-themes) that fit this kind of rhetoric.
+Weight: 3 = strongest or most explicit expression, 2 = clear expression, 1 = contextual or ambiguous term.
 
 Return ONLY JSON in a \`\`\`json fence:
-{"terms":[{"term":"...","language":"...","meaning":"short English gloss","category":"...","weight":1,"source_url":"https://... or null"}],"notes":"caveats: ambiguous terms, reclaimed uses, coded language you could not cover"}`;
+{"terms":[{"term":"...","language":"...","meaning":"short English gloss","category":"...","weight":1,"source_url":"https://... or null"}],"notes":"caveats: ambiguous terms, ironic or quoted uses, coded language you could not cover"}`;
   const res = await run(system, prompt, { search: true, effort: "medium" }, onStatus);
   const data = extractJson(res.text);
   data._sources = res.sources;
