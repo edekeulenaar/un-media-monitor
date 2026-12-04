@@ -68,6 +68,8 @@
     if (name === "collect") renderCollection();
     if (name === "triangulate") renderActors();
     if (name === "risk") renderIndicators();
+    if (name === "prompts") renderAnalysisPrompts();
+    window.scrollTo({ top: 0 });
   }
   $$("#steps button").forEach(b => b.onclick = () => showTab(b.dataset.tab));
 
@@ -953,15 +955,22 @@
   async function startDemo() {
     const banner = document.createElement("div");
     banner.className = "demo-banner";
-    banner.innerHTML = `<span><b>Demo</b>: a finished example analysis. Nothing you change here is saved.</span> <a href="./" class="btn sm">Exit demo</a>`;
+    banner.innerHTML = `<span class="demo-line"><b>Demo</b> · loading…</span> <a href="./" class="btn sm">Exit demo</a>`;
     document.body.insertBefore(banner, document.body.firstChild);
     try {
       const res = await fetch("demo/project.json", { cache: "no-store" });
       if (!res.ok) throw new Error("not found");
       const proj = await res.json();
       STORE.loadDemo(proj);
-      if (proj.demoNote) banner.querySelector("span").innerHTML = `<b>Demo</b>: a finished example analysis. ${esc(proj.demoNote)} Nothing you change here is saved.`;
+      const short = proj.demoShort || "finished example analysis";
+      banner.innerHTML = `<span class="demo-line"><b>Demo</b> · ${esc(short)} · changes are not saved</span>`
+        + (proj.demoNote ? `<button class="btn ghost sm" id="demoInfo" title="About this demo">ⓘ About</button>` : "")
+        + ` <a href="./" class="btn sm">Exit demo</a>`
+        + (proj.demoNote ? `<div class="demo-note" hidden>${esc(proj.demoNote)}</div>` : "");
+      const info = banner.querySelector("#demoInfo");
+      if (info) info.onclick = () => { const n = banner.querySelector(".demo-note"); n.hidden = !n.hidden; };
       refreshAll(true);
+      renderAnalysisPrompts();
     } catch (err) {
       console.error(err);
       banner.innerHTML = `<span>${err.message === "not found" ? "No demo project is published yet." : "The demo could not be loaded: " + esc(err.message)}</span> <a href="./" class="btn sm">Back</a>`;
@@ -972,11 +981,42 @@
     if (!confirm("Start a new, empty analysis?\n\nThis clears the countries, assessments, lexicon, criteria, scores and data saved in this browser. Export the project first if you want to keep it. Your API key and settings stay.")) return;
     STORE.clearProject(); location.href = "./";
   };
-  $("#openDemo").onclick = () => { location.href = "?demo#" + ($$("#steps button.active")[0]?.dataset.tab || "sources"); };
+  $("#openDemo").onclick = () => { location.href = "?demo#wishlist"; };
 
   // ---------- prompts tab ----------
   $("#promptList").innerHTML = (window.MM_PROMPTS || []).map((p, i) => `<li class="card"><div class="row between"><h3>${i + 1}. ${esc(p.title)}</h3><button class="btn ghost sm" data-copy="${i}">Copy</button></div><pre class="prompt">${esc(p.text)}</pre></li>`).join("");
   $$("#promptList [data-copy]").forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(window.MM_PROMPTS[+b.dataset.copy].text); toast("Prompt copied"); } catch (e) { toast("Copy failed"); } });
+
+  // ---------- prompt design: analysis prompts ----------
+  function renderAnalysisPrompts() {
+    const box = $("#analysisPrompts");
+    if (!window.LLM || !window.LLM.promptExamples) { box.innerHTML = `<p class="muted">Loading…</p>`; return; }
+    const st = STORE.state, c = st.countries && st.countries[0];
+    $("#promptCtx").textContent = c ? `(filled in with this project: ${c.name}${st.caseFocus ? ", " + st.caseFocus.split(":")[0] : ""})` : "(placeholders in {braces} are filled in when the tool runs)";
+    box.innerHTML = window.LLM.promptExamples().map(p => `<details class="card prompt-card">
+      <summary><b>${esc(p.title)}</b> <span class="tag">${esc(p.step)}</span> <span class="tag ${p.search === true ? "ok" : ""}">${p.search === true ? "web search" : "web search optional"}</span></summary>
+      <h4>System prompt</h4><pre class="prompt">${esc(p.system)}</pre>
+      <h4>User prompt</h4><pre class="prompt">${esc(p.prompt)}</pre>
+    </details>`).join("") + `<details class="card prompt-card"><summary><b>Extra instruction for providers without web search</b> <span class="tag warn">OpenAI · Gemini · Mistral · DeepSeek · xAI</span></summary><pre class="prompt">${esc(window.LLM.noSearchNote || "")}</pre></details>`;
+  }
+  window.addEventListener("llm-ready", renderAnalysisPrompts);
+
+  // ---------- presentation flow ----------
+  document.addEventListener("click", e => {
+    const g = e.target.closest("[data-goto]");
+    if (g) { e.preventDefault(); showTab(g.dataset.goto); }
+  });
+  const order = $$("#steps button").map(b => ({ tab: b.dataset.tab, label: b.textContent }));
+  order.forEach((o, i) => {
+    const panel = document.getElementById("tab-" + o.tab);
+    if (!panel) return;
+    const nav = document.createElement("div");
+    nav.className = "step-nav";
+    const prev = order[i - 1], next = order[i + 1];
+    nav.innerHTML = (prev ? `<button class="btn ghost" data-goto="${prev.tab}">← ${esc(prev.label)}</button>` : "<span></span>")
+      + (next ? `<button class="btn primary" data-goto="${next.tab}">Next: ${esc(next.label)} →</button>` : "");
+    panel.appendChild(nav);
+  });
 
   // ---------- init ----------
   renderBotWeights(); applyUI();
@@ -984,4 +1024,5 @@
   if (new URLSearchParams(location.search).has("demo")) { $("#openDemo").hidden = true; $("#newAnalysis").textContent = "＋ Start your own analysis"; startDemo(); }
   const h = location.hash.slice(1);
   if (h && document.getElementById("tab-" + h)) showTab(h);
+  else if (STORE.isDemo() || new URLSearchParams(location.search).has("demo")) showTab("wishlist");
 })();

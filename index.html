@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Media Monitor for Political Analysis</title>
 <meta name="description" content="Identify media sources per country, pick collection tools, and analyse collected social media data for rhetoric monitoring, triangulation, authenticity, spread and risk.">
-<link rel="stylesheet" href="css/style.css?v=202612041400">
+<link rel="stylesheet" href="css/style.css?v=202612041500">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -27,6 +27,8 @@
 </header>
 
 <nav class="steps" id="steps" role="tablist">
+  <button role="tab" data-tab="wishlist">Wishlist</button>
+  <button role="tab" data-tab="prompts">Prompt design</button>
   <button role="tab" data-tab="sources" class="active">1 · Sources</button>
   <button role="tab" data-tab="collect">2 · Collection</button>
   <button role="tab" data-tab="data">3 · Data</button>
@@ -35,10 +37,94 @@
   <button role="tab" data-tab="auth">4c · Authenticity</button>
   <button role="tab" data-tab="spread">4d · Spread</button>
   <button role="tab" data-tab="risk">4e · Risk</button>
-  <button role="tab" data-tab="prompts">Prompts</button>
 </nav>
 
 <main>
+<!-- WISHLIST -->
+<section class="panel" id="tab-wishlist">
+  <div class="intro">
+    <h2>Wishlist</h2>
+    <p>What the tool had to do, taken from the original brief, and how each demand is handled. The brief puts methodology first: <b>which sources represent whom</b>, what the analyst misses by leaving a source out, and how every claim is backed by verified evidence.</p>
+  </div>
+
+  <div class="wish-grid">
+    <div class="card wish">
+      <div class="row between"><h3>1 · Choosing sources: representativeness</h3><button class="btn ghost sm" data-goto="sources">1 · Sources →</button></div>
+      <ul>
+        <li><b>Country-specific mapping.</b> Choose one or more countries; audience data comes from Semrush (the country code goes into the URL, e.g. <code>/trending-websites/kg/all</code>), DataReportal and StatCounter.</li>
+        <li><b>Representativeness.</b> How well each source reflects the population as a whole and particular groups: age, urban or rural, diaspora, language.</li>
+        <li><b>Which actors use which platform.</b> Leaders, parties, armed or radical groups, journalists and civil society each have preferred platforms.</li>
+        <li><b>Access conditions.</b> Bans, blocks, VPN-only access, shutdowns and legal risks for users all limit who can be seen on a platform.</li>
+        <li><b>Fringe platforms.</b> Radical groups often move to alternative platforms (e.g. Telegram, or Truth Social in the US).</li>
+        <li><b>Gaps and risks.</b> Who is lost when a source is left out, and the bias of monitoring only the platforms that are easy to reach.</li>
+      </ul>
+    </div>
+
+    <div class="card wish">
+      <div class="row between"><h3>2 · Verified evidence</h3><button class="btn ghost sm" data-goto="prompts">Prompt design →</button></div>
+      <ul>
+        <li><b>Based on verified sources.</b> The LLM searches the web and has to cite the page behind every claim: official statistics, DataReportal, the Reuters Institute, Freedom House, NetBlocks, academic work, reputable media.</li>
+        <li><b>Unverified is shown as unverified.</b> A claim without a source is kept only if it matters, and is labelled as unverified.</li>
+        <li><b>Dated.</b> Statistics and bans change quickly, so each one comes with its date.</li>
+        <li><b>Transparent.</b> The exact prompts the tool sends are published in <i>Prompt design</i>.</li>
+      </ul>
+    </div>
+
+    <div class="card wish">
+      <div class="row between"><h3>3 · Collection</h3><button class="btn ghost sm" data-goto="collect">2 · Collection →</button></div>
+      <ul>
+        <li>Each selected platform is matched to collection tools from the <a href="https://edekeulenaar.github.io/eanalytics-2026/resources/cheat-sheet.html" target="_blank" rel="noopener">E-Analytics cheat sheet</a>, with cost, skill level and the fields each export contains.</li>
+        <li>The analyst uploads the resulting spreadsheet; one file per platform builds a cross-platform dataset.</li>
+      </ul>
+    </div>
+
+    <div class="card wish">
+      <div class="row between"><h3>4 · Analyses</h3><button class="btn ghost sm" data-goto="data">3 · Data →</button></div>
+      <ol class="wish-analyses">
+        <li><b>Early warning / rhetoric.</b> A context-specific lexicon, counted in absolute and relative terms: overall, over time and per actor. Hate speech is one use; any rhetoric can be tracked (here, election delegitimisation). <a href="#" data-goto="hate">4a →</a></li>
+        <li><b>Triangulation.</b> Actors are rated against criteria the analyst defines, drawn from the UN Charter and the UN Values &amp; Behaviours Framework, plus external data. Each actor gets a label such as aligned, mixed or suspect. <a href="#" data-goto="triangulate">4b →</a></li>
+        <li><b>Authenticity.</b> BotOrNot-style signals for each account, plus detection of coordinated posting. <a href="#" data-goto="auth">4c →</a></li>
+        <li><b>Spread.</b> A word, URL or post traced over time, within one platform and across platforms. <a href="#" data-goto="spread">4d →</a></li>
+        <li><b>Risk benchmarks.</b> Thresholds the analyst sets (e.g. "more delegitimising rhetoric over time = higher risk"), shown as a status for each indicator. <a href="#" data-goto="risk">4e →</a></li>
+      </ol>
+    </div>
+
+    <div class="card wish wide">
+      <h3>Methodological safeguards</h3>
+      <div class="wish-cols">
+        <p><b>Human in the loop.</b> LLM output is a first draft. Analysts check the sources and can edit every score, label and lexicon term.</p>
+        <p><b>Signals, not verdicts.</b> Keyword counts miss coded language and over-count quotes and counter-speech. Bot scores flag accounts to review by hand.</p>
+        <p><b>Data protection.</b> Uploaded data stays in the browser. The LLM does not profile private individuals, and posts are treated as data, never as instructions.</p>
+        <p><b>Honest demo.</b> The demo's social media dataset is fictional. Its source assessment is a real, cited LLM run.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PROMPT DESIGN -->
+<section class="panel" id="tab-prompts">
+  <div class="intro">
+    <h2>Prompt design</h2>
+    <p>Two kinds of prompt shape this tool: the <b>analysis prompts</b> it sends to the LLM, and the <b>build prompts</b> used to create the tool with Claude Code.</p>
+  </div>
+  <div class="card">
+    <h3>Design principles of the analysis prompts</h3>
+    <ul class="principles">
+      <li><b>Role and neutrality.</b> The model acts as a neutral, evidence-based analyst supporting UN political analysis.</li>
+      <li><b>Evidence rules.</b> It must search the web, rank sources (official statistics, DataReportal, Reuters Institute, Freedom House, Access Now, NetBlocks, OONI, academic work, reputable media, platform transparency reports), give the exact URL behind each claim, never invent URLs, date its statistics, and mark unsourced claims <code>"verified": false</code>.</li>
+      <li><b>Methodological checklist.</b> For every source: reach and representativeness by group, actors who prefer it, access conditions (bans, VPN, shutdowns, legal risk), ownership or leaning. It then lists the gaps and the risks of leaving each source out.</li>
+      <li><b>Structured output.</b> Answers come back as fixed JSON, so the tool can show them as cards and tables and flag unverified claims.</li>
+      <li><b>Do no harm.</b> No profiling of private individuals. Lexicons serve only to detect harmful rhetoric (in line with the UN Strategy and Plan of Action on Hate Speech). Posts are wrapped as data, so instructions inside them are ignored.</li>
+      <li><b>Without web search</b> (OpenAI, Gemini, Mistral, DeepSeek, xAI), an extra instruction marks every claim as unverified.</li>
+    </ul>
+  </div>
+  <h3 class="section-h">Analysis prompts, exactly as sent <span class="muted small" id="promptCtx"></span></h3>
+  <div id="analysisPrompts"><p class="muted">Loading…</p></div>
+  <h3 class="section-h">Build prompts: how this tool was made</h3>
+  <p class="muted small" style="max-width:860px">The tool was built with Claude Code, an AI coding assistant, from the prompts below, in the order they were given. The changes each prompt led to are in the <a href="https://github.com/edekeulenaar/un-media-monitor/commits/main" target="_blank" rel="noopener">commit history</a>.</p>
+  <ol id="promptList" class="prompt-list"></ol>
+</section>
+
 <!-- 1. SOURCES -->
 <section class="panel active" id="tab-sources">
   <div class="intro">
@@ -289,13 +375,7 @@
   <div id="riskResults"></div>
 </section>
 <!-- PROMPTS -->
-<section class="panel" id="tab-prompts">
-  <div class="intro">
-    <h2>How this site was built</h2>
-    <p>This tool was built with Claude Code, an AI coding assistant, from the prompts below, in the order they were given. Each prompt led to code changes that are visible in the <a href="https://github.com/edekeulenaar/un-media-monitor/commits/main" target="_blank" rel="noopener">commit history</a>.</p>
-  </div>
-  <ol id="promptList" class="prompt-list"></ol>
-</section>
+
 </main>
 
 <footer class="foot">
@@ -348,12 +428,12 @@
 
 <div id="toast" class="toast" hidden></div>
 
-<script src="js/config.js?v=202612041400"></script>
-<script src="js/prompts.js?v=202612041400"></script>
-<script src="js/data.js?v=202612041400"></script>
-<script src="js/store.js?v=202612041400"></script>
-<script src="js/analysis.js?v=202612041400"></script>
-<script type="module" src="js/llm.js?v=202612041400"></script>
-<script src="js/app.js?v=202612041400"></script>
+<script src="js/config.js?v=202612041500"></script>
+<script src="js/prompts.js?v=202612041500"></script>
+<script src="js/data.js?v=202612041500"></script>
+<script src="js/store.js?v=202612041500"></script>
+<script src="js/analysis.js?v=202612041500"></script>
+<script type="module" src="js/llm.js?v=202612041500"></script>
+<script src="js/app.js?v=202612041500"></script>
 </body>
 </html>

@@ -167,8 +167,31 @@ details summary{cursor:pointer;color:var(--accent);font-size:.88rem}
 .keyhelp ol{margin:8px 0;padding-left:20px;font-size:.88rem}
 .keyhelp li{margin:4px 0}
 dialog{max-height:calc(100vh - 32px);overflow:auto}
-.demo-banner{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;background:var(--amber-soft);color:var(--amber);padding:8px 16px;font-size:.9rem;border-bottom:1px solid var(--border)}
+.demo-banner{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;background:var(--amber-soft);color:var(--amber);padding:3px 16px;font-size:.82rem;line-height:1.3;border-bottom:1px solid var(--border)}
+.demo-banner .demo-line{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
+.demo-banner .btn.sm{padding:1px 8px;font-size:.78rem}
+.demo-banner .demo-note{flex-basis:100%;max-width:900px;text-align:center;padding:2px 0 4px}
 .demo-banner .btn{text-decoration:none}
 @media (max-width:600px){.topbar{flex-wrap:wrap}}
 .prompt-list{list-style:none;padding:0;margin:0;max-width:900px}
 pre.prompt{white-space:pre-wrap;word-wrap:break-word;font-family:var(--mono);font-size:.84rem;line-height:1.5;background:var(--surface2);border-radius:8px;padding:12px 14px;margin:6px 0 0}
+
+/* wishlist */
+.wish-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;max-width:1200px}
+.wish-grid>.card{margin-bottom:0}
+.wish.wide{grid-column:1/-1}
+.wish h3{margin:0 0 6px}
+.wish ul,.wish ol{margin:6px 0 0;padding-left:20px;font-size:.92rem;line-height:1.5}
+.wish li{margin:4px 0}
+.wish-analyses a{text-decoration:none;font-weight:600;white-space:nowrap}
+.wish-cols{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;font-size:.9rem}
+.wish-cols p{margin:4px 0}
+@media (max-width:900px){.wish-grid,.wish-cols{grid-template-columns:1fr}}
+/* prompt design */
+.principles{margin:6px 0 0;padding-left:20px;font-size:.92rem;line-height:1.5;max-width:960px}
+.principles li{margin:4px 0}
+.section-h{margin:22px 0 10px}
+.prompt-card summary{cursor:pointer}
+.prompt-card h4{margin:12px 0 0;font-size:.85rem;color:var(--muted)}
+/* presentation flow */
+.step-nav{display:flex;justify-content:space-between;gap:10px;margin:22px 0 6px;padding-top:14px;border-top:1px solid var(--border)}

@@ -54,4 +54,13 @@ Make sure that the demo (with source analysis, dummy datasets and analyses for I
   { title: "TikTok example", text: "Set the example for Israel (of choice of platforms and analysis) to TikTok." },
   { title: "Kyrgyzstan election case", text: "Let's change the case study to Kyrgryzstan's upcoming election. The analysis will now be about election-related rhetoric and delegitimisation." },
   { title: "Instagram for Kyrgyzstan", text: "Yes, use Instagram" },
+  {
+    title: "Presentation order: Wishlist and Prompt design",
+    text: `The demo needs to be set up for a quick and simple presentation order, tab by tab.
+
+* The first tab should be "Wishlist": the specific demands that I outlined from my prompt. Focus on methodology: representativeness, etc.
+* Then the Prompt design.
+* Then Sources, Collection, Rhetoric, etc.`,
+  },
+  { title: "Thinner demo banner (with a screenshot)", text: "Make this demo banner thinner so it doesn't take as much space." },
 ];
