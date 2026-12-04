@@ -73,27 +73,65 @@
 
   // ---------- settings ----------
   const dlg = $("#settings");
+  const PROV = STORE.PROVIDERS;
+  const SHARED = !!(window.MM_CONFIG && window.MM_CONFIG.proxyUrl);
+  const PROXY_URL = SHARED ? window.MM_CONFIG.proxyUrl.replace(/\/+$/, "") : "";
+  let sharedAvail = { anthropic: SHARED }; // which providers have a shared key on the proxy
+  if (SHARED) fetch(PROXY_URL + "/providers").then(r => r.ok ? r.json() : null).then(j => { if (j && j.shared) sharedAvail = j.shared; }).catch(() => {});
+  $("#provider").innerHTML = Object.entries(PROV).map(([id, p]) => `<option value="${id}">${esc(p.label)}</option>`).join("");
+  let draft = null; // edits in the open dialog, per provider
+  function showProvider(id) {
+    const p = PROV[id], shared = SHARED && !!sharedAvail[id];
+    $("#modelList").innerHTML = p.models.map(m => `<option value="${esc(m)}">`).join("");
+    $("#model").value = draft.models[id] || p.models[0];
+    $("#apiKey").value = draft.keys[id] || "";
+    $("#apiKey").placeholder = p.keyHint || "paste key";
+    $("#keyLabel").textContent = `Your ${p.label} API key`;
+    $("#keyOptional").hidden = !shared;
+    const st = $("#providerStatus");
+    st.textContent = shared ? "A shared key is available for this provider, so it works without a key of your own (hourly limit applies). Add your own key to skip the limit."
+      : (id !== "anthropic" && !SHARED) ? "This provider needs the site's proxy, which is not configured."
+      : "No shared key for this provider: add your own key below.";
+    st.style.background = shared ? "var(--green-soft)" : "var(--amber-soft)";
+    st.style.color = shared ? "var(--green)" : "var(--amber)";
+    $("#noSearchNote").hidden = !!p.search;
+    $("#keyhelpAnthropic").hidden = id !== "anthropic";
+    $("#keyhelpOther").hidden = id === "anthropic";
+    $$("#keyhelpOther .provName").forEach(e => e.textContent = p.label);
+    $("#keyLink").href = p.keyUrl;
+    $("#maxSearches").disabled = !p.search;
+  }
+  function keepDraft() {
+    const id = $("#provider").dataset.cur;
+    if (!id) return;
+    draft.keys[id] = $("#apiKey").value.trim();
+    draft.models[id] = $("#model").value.trim() || PROV[id].models[0];
+  }
+  $("#provider").onchange = () => { keepDraft(); $("#provider").dataset.cur = $("#provider").value; showProvider($("#provider").value); };
   $("#openSettings").onclick = () => {
-    $("#apiKey").value = STORE.settings.apiKey || "";
-    $("#model").value = STORE.settings.model;
+    draft = { keys: { ...STORE.settings.keys }, models: { ...STORE.settings.models } };
+    $("#provider").value = STORE.provider();
+    $("#provider").dataset.cur = STORE.provider();
+    showProvider(STORE.provider());
     $("#maxSearches").value = STORE.settings.maxSearches;
     $("#rememberKey").checked = STORE.settings.remember;
     dlg.showModal();
   };
   $("#saveSettings").onclick = () => {
-    STORE.settings.apiKey = $("#apiKey").value.trim();
-    STORE.settings.model = $("#model").value;
+    keepDraft();
+    STORE.settings.provider = $("#provider").value;
+    STORE.settings.keys = draft.keys;
+    STORE.settings.models = draft.models;
     STORE.settings.maxSearches = +$("#maxSearches").value || 8;
     STORE.settings.remember = $("#rememberKey").checked;
     STORE.saveSettings();
-    toast("Settings saved");
+    toast(`Settings saved · ${PROV[STORE.provider()].label}, ${STORE.modelFor()}`);
   };
-  const SHARED = !!(window.MM_CONFIG && window.MM_CONFIG.proxyUrl);
-  $("#sharedKeyNote").hidden = !SHARED;
-  $("#keyOptional").hidden = !SHARED;
   function needLLM() {
     if (!window.LLM) { toast("The LLM module is still loading or could not load. Check your connection."); return false; }
-    if (!STORE.settings.apiKey && !SHARED) { $("#openSettings").click(); toast("Add your API key first"); return false; }
+    const id = STORE.provider();
+    if (id !== "anthropic" && !SHARED) { $("#openSettings").click(); toast("This provider needs the site's proxy."); return false; }
+    if (!STORE.keyFor() && !(SHARED && sharedAvail[id])) { $("#openSettings").click(); toast(`Add a ${PROV[id].label} API key, or pick a provider with a shared key`); return false; }
     return true;
   }
 
@@ -164,6 +202,7 @@
       const srcs = a.sources || [];
       return `<div class="card">
         <div class="row between wrap"><h3>${esc(a.country || code)} · media landscape</h3><span class="muted small">${esc(a.as_of ? "Data as of " + a.as_of + " · " : "")}${a._model ? esc(a._model) + " · " : ""}${a._date ? new Date(a._date).toLocaleDateString() : ""}</span></div>
+        ${a._nosearch ? `<p class="small" style="background:var(--amber-soft);color:var(--amber);padding:8px 10px;border-radius:8px">Made without live web search (${esc(a._model || "non-Anthropic model")}): claims come from the model's training data and are all marked unverified. Re-run with an Anthropic model for cited, current evidence.</p>` : ""}
         <p>${esc(a.summary || "")}</p>
         <div class="source-grid">${srcs.map((s, i) => {
           const [ac, al] = accessTag(s.access);
@@ -919,19 +958,30 @@
     try {
       const res = await fetch("demo/project.json", { cache: "no-store" });
       if (!res.ok) throw new Error("not found");
-      STORE.loadDemo(await res.json());
+      const proj = await res.json();
+      STORE.loadDemo(proj);
+      if (proj.demoNote) banner.querySelector("span").innerHTML = `<b>Demo</b>: a finished example analysis. ${esc(proj.demoNote)} Nothing you change here is saved.`;
       refreshAll(true);
     } catch (err) {
       console.error(err);
       banner.innerHTML = `<span>${err.message === "not found" ? "No demo project is published yet." : "The demo could not be loaded: " + esc(err.message)}</span> <a href="./" class="btn sm">Back</a>`;
     }
   }
+  $("#newAnalysis").onclick = () => {
+    if (STORE.isDemo()) { location.href = "./"; return; }
+    if (!confirm("Start a new, empty analysis?\n\nThis clears the countries, assessments, lexicon, criteria, scores and data saved in this browser. Export the project first if you want to keep it. Your API key and settings stay.")) return;
+    STORE.clearProject(); location.href = "./";
+  };
   $("#openDemo").onclick = () => { location.href = "?demo#" + ($$("#steps button.active")[0]?.dataset.tab || "sources"); };
+
+  // ---------- prompts tab ----------
+  $("#promptList").innerHTML = (window.MM_PROMPTS || []).map((p, i) => `<li class="card"><div class="row between"><h3>${i + 1}. ${esc(p.title)}</h3><button class="btn ghost sm" data-copy="${i}">Copy</button></div><pre class="prompt">${esc(p.text)}</pre></li>`).join("");
+  $$("#promptList [data-copy]").forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(window.MM_PROMPTS[+b.dataset.copy].text); toast("Prompt copied"); } catch (e) { toast("Copy failed"); } });
 
   // ---------- init ----------
   renderBotWeights(); applyUI();
   renderCountries(); renderDataset(); renderCriteria(); renderLabels();
-  if (new URLSearchParams(location.search).has("demo")) { $("#openDemo").hidden = true; startDemo(); }
+  if (new URLSearchParams(location.search).has("demo")) { $("#openDemo").hidden = true; $("#newAnalysis").textContent = "＋ Start your own analysis"; startDemo(); }
   const h = location.hash.slice(1);
   if (h && document.getElementById("tab-" + h)) showTab(h);
 })();

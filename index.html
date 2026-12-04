@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Media Monitor for Political Analysis</title>
 <meta name="description" content="Identify media sources per country, pick collection tools, and analyse collected social media data for rhetoric monitoring, triangulation, authenticity, spread and risk.">
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/style.css?v=202612041300">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -20,6 +20,7 @@
     </div>
   </div>
   <div class="row">
+    <button class="btn ghost" id="newAnalysis" type="button">＋ New analysis</button>
     <button class="btn ghost" id="openDemo" type="button">▶ View demo</button>
     <button class="btn ghost" id="openSettings" type="button">⚙ API &amp; settings</button>
   </div>
@@ -34,6 +35,7 @@
   <button role="tab" data-tab="auth">4c · Authenticity</button>
   <button role="tab" data-tab="spread">4d · Spread</button>
   <button role="tab" data-tab="risk">4e · Risk</button>
+  <button role="tab" data-tab="prompts">Prompts</button>
 </nav>
 
 <main>
@@ -286,6 +288,14 @@
   </div>
   <div id="riskResults"></div>
 </section>
+<!-- PROMPTS -->
+<section class="panel" id="tab-prompts">
+  <div class="intro">
+    <h2>How this site was built</h2>
+    <p>This tool was built with Claude Code, an AI coding assistant, from the prompts below, in the order they were given. Each prompt led to code changes that are visible in the <a href="https://github.com/edekeulenaar/un-media-monitor/commits/main" target="_blank" rel="noopener">commit history</a>.</p>
+  </div>
+  <ol id="promptList" class="prompt-list"></ol>
+</section>
 </main>
 
 <footer class="foot">
@@ -295,30 +305,40 @@
 <dialog id="settings">
   <form method="dialog" class="settings-form">
     <h2>API &amp; settings</h2>
-    <p id="sharedKeyNote" class="small" hidden style="background:var(--green-soft);color:var(--green);padding:8px 10px;border-radius:8px">A shared key is available, so the LLM features work without a key of your own. You can still add your own key below: it then goes directly to Anthropic and is not subject to the shared hourly limit.</p>
-    <p class="muted small">With your own key, the LLM features call the Anthropic API directly from your browser. The key is stored only in this browser's local storage. Use a key with a spending limit, and do not use this on a shared computer.</p>
-    <details class="keyhelp">
-      <summary>How do I get an API key?</summary>
+    <label class="lbl" for="provider">AI provider</label>
+    <select id="provider"></select>
+    <p id="providerStatus" class="small" style="padding:8px 10px;border-radius:8px;margin:8px 0"></p>
+    <p id="noSearchNote" class="small" hidden style="background:var(--amber-soft,#fff4e0);padding:8px 10px;border-radius:8px">Live web search is only available with Anthropic models. Other providers answer from their training data, so their sources are not checked and every claim is marked <b>unverified</b>. Use Anthropic for the source assessment when you need cited, current evidence.</p>
+    <label class="lbl" for="model">Model</label>
+    <input id="model" list="modelList" autocomplete="off" spellcheck="false">
+    <datalist id="modelList"></datalist>
+    <p class="muted small" style="margin:4px 0 0">Pick a suggestion or type any model ID your provider offers.</p>
+    <label class="lbl" for="apiKey"><span id="keyLabel">Your API key</span> <span id="keyOptional">(optional)</span></label>
+    <input id="apiKey" type="password" autocomplete="off">
+    <p class="muted small">Your own key is stored only in this browser's local storage. Anthropic keys go straight to Anthropic; other keys pass through this site's proxy for that one request and are never stored there. Use a key with a spending limit, and do not save it on a shared computer.</p>
+    <details class="keyhelp" id="keyhelpAnthropic">
+      <summary>How do I get an Anthropic API key?</summary>
       <ol>
         <li>Go to the <a href="https://platform.claude.com/" target="_blank" rel="noopener">Claude Developer Platform</a> and sign up or log in. This is a separate account from a Claude.ai chat subscription.</li>
         <li>Open <a href="https://platform.claude.com/settings/billing" target="_blank" rel="noopener">Billing</a> and add credit. The API is pay-as-you-go: a few dollars covers many assessments. If your organisation has an Anthropic account, ask your IT or data team for a key instead.</li>
         <li>Under <a href="https://platform.claude.com/settings/limits" target="_blank" rel="noopener">Limits</a>, set a monthly spend limit so costs can't run away.</li>
         <li>Open <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">API keys</a>, click <b>Create key</b>, give it a name (e.g. "media monitor") and copy it. It starts with <code>sk-ant-</code> and is shown only once.</li>
-        <li>Paste it below and click <b>Save</b>.</li>
+        <li>Paste it above and click <b>Save</b>.</li>
       </ol>
       <p class="small muted">Treat the key like a password: don't email it or put it in shared files. If it leaks, delete it on the API keys page and create a new one.</p>
     </details>
-    <label class="lbl" for="apiKey">Your Anthropic API key <span id="keyOptional" hidden>(optional)</span></label>
-    <input id="apiKey" type="password" placeholder="sk-ant-…" autocomplete="off">
-    <label class="lbl" for="model">Model</label>
-    <select id="model">
-      <option value="claude-opus-5-5">Claude Opus 5.5 (default)</option>
-      <option value="claude-sonnet-5-5">Claude Sonnet 5.5 (cheaper)</option>
-      <option value="claude-haiku-5-5">Claude Haiku 5.5 (cheapest)</option>
-    </select>
+    <details class="keyhelp" id="keyhelpOther" hidden>
+      <summary>How do I get a <span class="provName"></span> API key?</summary>
+      <ol>
+        <li>Sign up or log in at the provider's developer console and add billing credit (API use is pay-as-you-go and separate from any chat subscription).</li>
+        <li>Set a monthly spend limit in the console.</li>
+        <li>Create a key on the <a id="keyLink" href="#" target="_blank" rel="noopener">API keys page</a> and copy it (it is usually shown only once).</li>
+        <li>Paste it above and click <b>Save</b>.</li>
+      </ol>
+    </details>
     <label class="lbl" for="maxSearches">Max web searches per request</label>
     <input id="maxSearches" type="number" min="1" max="20" value="8">
-    <label class="check"><input type="checkbox" id="rememberKey" checked> Remember key in this browser</label>
+    <label class="check"><input type="checkbox" id="rememberKey" checked> Remember my keys in this browser</label>
     <div class="row">
       <button class="btn primary" value="save" id="saveSettings">Save</button>
       <button class="btn ghost" value="cancel">Close</button>
@@ -328,11 +348,12 @@
 
 <div id="toast" class="toast" hidden></div>
 
-<script src="js/config.js"></script>
-<script src="js/data.js"></script>
-<script src="js/store.js"></script>
-<script src="js/analysis.js"></script>
-<script type="module" src="js/llm.js"></script>
-<script src="js/app.js"></script>
+<script src="js/config.js?v=202612041300"></script>
+<script src="js/prompts.js?v=202612041300"></script>
+<script src="js/data.js?v=202612041300"></script>
+<script src="js/store.js?v=202612041300"></script>
+<script src="js/analysis.js?v=202612041300"></script>
+<script type="module" src="js/llm.js?v=202612041300"></script>
+<script src="js/app.js?v=202612041300"></script>
 </body>
 </html>

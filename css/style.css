@@ -170,3 +170,5 @@ dialog{max-height:calc(100vh - 32px);overflow:auto}
 .demo-banner{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;background:var(--amber-soft);color:var(--amber);padding:8px 16px;font-size:.9rem;border-bottom:1px solid var(--border)}
 .demo-banner .btn{text-decoration:none}
 @media (max-width:600px){.topbar{flex-wrap:wrap}}
+.prompt-list{list-style:none;padding:0;margin:0;max-width:900px}
+pre.prompt{white-space:pre-wrap;word-wrap:break-word;font-family:var(--mono);font-size:.84rem;line-height:1.5;background:var(--surface2);border-radius:8px;padding:12px 14px;margin:6px 0 0}

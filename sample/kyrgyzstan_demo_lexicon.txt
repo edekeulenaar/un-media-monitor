@@ -1,0 +1,20 @@
+# Demo lexicon for the FICTIONAL Kyrgyzstan election dataset: election-related rhetoric and delegitimisation (of the electoral process and results, and of critics, observers and media). English, Russian, Kyrgyz.
+rigged, process delegitimisation, 2
+farce, process delegitimisation, 2
+staged, process delegitimisation, 1
+фальсифи*, process delegitimisation, 2
+вброс*, process delegitimisation, 2
+карусель, process delegitimisation, 2
+бурмал*, process delegitimisation, 2
+CEC is a puppet, attacks on election bodies, 2
+ЦИК куплен, attacks on election bodies, 2
+голоса покупают, vote-buying claims, 1
+добуш сатып алуу, vote-buying claims, 1
+stolen election, results rejection, 2
+take to the streets, incitement to unrest, 3
+foreign agent*, delegitimising critics, 2
+иностранные агенты, delegitimising critics, 2
+провокатор*, delegitimising critics, 1
+traitor*, delegitimising critics, 3
+саткын*, delegitimising critics, 3
+пятая колонна, delegitimising critics, 3

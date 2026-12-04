@@ -1,21 +1,21 @@
-/* LLM integration: Anthropic Messages API called from the browser with the user's own key.
-   Uses the web search server tool so claims come with citable sources. */
+/* LLM integration. Anthropic: Messages API with the web search server tool, so claims come with
+   citable sources (personal key → direct; no personal key → shared-key proxy).
+   Other providers (OpenAI, Gemini, Mistral, DeepSeek, xAI): OpenAI-compatible chat through the proxy,
+   without web search, so their evidence is marked unverified. */
 import Anthropic from "https://esm.sh/@anthropic-ai/sdk@0.121.0";
 
 const S = () => window.STORE.settings;
-
 const PROXY = (window.MM_CONFIG && window.MM_CONFIG.proxyUrl || "").replace(/\/+$/, "");
 
-// Personal key → call Anthropic directly. No personal key → use the shared-key proxy, if configured.
 function client() {
-  const key = S().apiKey;
+  const key = window.STORE.keyFor("anthropic");
   if (key) return new Anthropic({ apiKey: key, dangerouslyAllowBrowser: true });
   if (PROXY) return new Anthropic({ apiKey: "shared-key-via-proxy", baseURL: PROXY, dangerouslyAllowBrowser: true, maxRetries: 1 });
   throw new Error("No API key. Open “API & settings” and paste your Anthropic API key.");
 }
 
 function requestParams(system, messages, { search = true, maxTokens = 32000, effort = "medium" } = {}) {
-  const model = S().model || "claude-opus-5-5";
+  const model = window.STORE.modelFor("anthropic");
   const isHaiku = model.startsWith("claude-haiku");
   const p = {
     model,
@@ -39,8 +39,43 @@ function requestParams(system, messages, { search = true, maxTokens = 32000, eff
   return p;
 }
 
-// Runs a request, resuming paused server-tool turns. Returns {text, sources, message}
+// Output-token ceilings per provider (some reject larger values).
+const COMPAT_MAX = { openai: 32000, gemini: 32000, xai: 32000, mistral: 16000, deepseek: 8000 };
+const NO_SEARCH_NOTE = `IMPORTANT: In this run you have NO web search tool. Answer from your own knowledge. Only give a source_url if you are confident the page exists; otherwise use null. Set "verified": false on every evidence item, because nothing could be checked live. State the date of your knowledge where it matters.`;
+
+async function runCompat(provider, system, userText, opts, onStatus) {
+  if (!PROXY) throw new Error("Providers other than Anthropic need the site's proxy, which is not configured.");
+  const model = window.STORE.modelFor(provider);
+  const body = {
+    model,
+    messages: [
+      { role: "system", content: system.replace(/Use the web_search tool\. /, "") + "\n\n" + NO_SEARCH_NOTE },
+      { role: "user", content: userText },
+    ],
+  };
+  const max = Math.min(opts.maxTokens || 32000, COMPAT_MAX[provider] || 16000);
+  if (provider === "openai") body.max_completion_tokens = max; else body.max_tokens = max;
+  const headers = { "content-type": "application/json" };
+  const key = window.STORE.keyFor(provider);
+  if (key) headers["x-user-key"] = key;
+  onStatus(`Asking ${window.STORE.PROVIDERS[provider].label} (${model}), no web search…`);
+  const r = await fetch(`${PROXY}/p/${provider}/chat/completions`, { method: "POST", headers, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    const m = (j.error && (j.error.message || j.error)) || (Array.isArray(j) && j[0] && j[0].error && j[0].error.message) || r.statusText;
+    throw new Error(`${window.STORE.PROVIDERS[provider].label}: ${typeof m === "string" ? m : JSON.stringify(m)}`);
+  }
+  const ch = j.choices && j.choices[0];
+  const text = ch && ch.message && (typeof ch.message.content === "string" ? ch.message.content : (ch.message.content || []).map(c => c.text || "").join("")) || "";
+  if (ch && ch.finish_reason === "length") onStatus("Warning: the answer hit the length limit and may be cut off.");
+  if (!text) throw new Error("The model returned an empty answer.");
+  return { text, sources: [], message: { model: j.model || model }, nosearch: true };
+}
+
+// Runs a request, resuming paused server-tool turns. Returns {text, sources, message, nosearch}
 async function run(system, userText, opts = {}, onStatus = () => {}) {
+  const provider = window.STORE.provider();
+  if (provider !== "anthropic") return runCompat(provider, system, userText, opts, onStatus);
   const c = client();
   const messages = [{ role: "user", content: userText }];
   const sources = new Map();
@@ -72,6 +107,17 @@ async function run(system, userText, opts = {}, onStatus = () => {}) {
   }
   if (final && final.stop_reason === "max_tokens") onStatus("Warning: the answer hit the length limit and may be cut off.");
   return { text, sources: [...sources].map(([url, title]) => ({ url, title })), message: final };
+}
+
+// Without live search nothing was checked: force every evidence item to unverified.
+function finish(data, res) {
+  data._sources = res.sources;
+  if (res.nosearch) {
+    data._nosearch = true;
+    const walk = o => { if (Array.isArray(o)) o.forEach(walk); else if (o && typeof o === "object") { if ("verified" in o) o.verified = false; Object.values(o).forEach(walk); } };
+    walk(data);
+  }
+  return data;
 }
 
 function extractJson(text) {
@@ -132,8 +178,7 @@ Return ONLY a JSON object (inside a \`\`\`json fence) with this shape:
   "cross_cutting_risks": ["e.g. VPN-only users skew urban and educated", "..."]
 }`;
   const res = await run(system, prompt, { search: true, effort: "medium" }, onStatus);
-  const data = extractJson(res.text);
-  data._sources = res.sources;
+  const data = finish(extractJson(res.text), res);
   data._model = res.message && res.message.model;
   data._date = new Date().toISOString();
   return data;
@@ -152,9 +197,7 @@ Weight: 3 = strongest or most explicit expression, 2 = clear expression, 1 = con
 Return ONLY JSON in a \`\`\`json fence:
 {"terms":[{"term":"...","language":"...","meaning":"short English gloss","category":"...","weight":1,"source_url":"https://... or null"}],"notes":"caveats: ambiguous terms, ironic or quoted uses, coded language you could not cover"}`;
   const res = await run(system, prompt, { search: true, effort: "medium" }, onStatus);
-  const data = extractJson(res.text);
-  data._sources = res.sources;
-  return data;
+  return finish(extractJson(res.text), res);
 }
 
 async function assessActor(actor, posts, criteria, external, useSearch, onStatus) {
@@ -176,9 +219,7 @@ ${useSearch ? "Also search the web for the actor's public record (statements, co
 Return ONLY JSON in a \`\`\`json fence:
 {"actor_type":"e.g. politician, party, media, armed group, NGO, private individual, unclear","scores":{"0":1,"1":null},"justification":"3-6 sentences","evidence":[{"claim":"...","source":"post date/quote or https:// URL","verified":true}],"confidence":"low | medium | high"}`;
   const res = await run(system, prompt, { search: !!useSearch, effort: "medium", maxTokens: 16000 }, onStatus);
-  const data = extractJson(res.text);
-  data._sources = res.sources;
-  return data;
+  return finish(extractJson(res.text), res);
 }
 
 window.LLM = { assessSources, suggestLexicon, assessActor, ready: true, shared: !!PROXY };

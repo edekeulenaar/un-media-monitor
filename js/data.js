@@ -72,11 +72,21 @@ window.REF = (function () {
     { id: "News websites", aliases: ["news", "newspaper", "website", "online news", "news site", "news website", "tv", "television", "radio", "broadcast", "print"], tools: ["zoekplaatje"], gap: "The directory has no news-scraping tool. Collect by hand (site search, RSS feeds) or use a media database your office licenses. Zoekplaatje shows which outlets rank for a query." },
   ];
 
+  // Picks the platform whose name appears first in the source name ("TikTok / Instagram" → TikTok).
   function matchPlatform(name, type) {
     const n = (name || "").toLowerCase().trim();
+    const tokens = n.split(/[\s/,()]+/).filter(Boolean);
+    let best = null, bestPos = Infinity;
     for (const p of platforms) {
-      if (p.aliases.some(a => n === a || n.startsWith(a + " ") || n.includes("(" + a) || n.split(/[\s/,()]+/).includes(a))) return p;
+      for (const a of p.aliases) {
+        let pos = -1;
+        if (n === a || n.startsWith(a + " ")) pos = 0;
+        else if (a.includes(" ")) pos = n.indexOf(a);
+        else { const i = tokens.indexOf(a); if (i >= 0) pos = n.indexOf(a); }
+        if (pos >= 0 && pos < bestPos) { best = p; bestPos = pos; }
+      }
     }
+    if (best) return best;
     const t = (type || "").toLowerCase();
     if (/news|tv|radio|broadcast|print|website|outlet/.test(t)) return platforms.find(p => p.id === "News websites");
     return null;
