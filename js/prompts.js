@@ -81,4 +81,5 @@ Make sure that the demo (with source analysis, dummy datasets and analyses for I
 * Rename "Data" as "Upload data"`,
   },
   { title: "Gaps column name", text: "Rename \"Excluded source\" in the column as \"If you exclude...\"" },
+  { title: "Data collection tools", text: "Rename \"Tools\" as \"Data collection tools\"" },
 ];
