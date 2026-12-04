@@ -73,4 +73,11 @@ Make sure that the demo (with source analysis, dummy datasets and analyses for I
   },
   { title: "Plain language", text: "Rename \"Analysis prompts, exactly as sent\" as Analysis prompts. Stop sounding like a fucking AI. Simple, neutral Wikipedia language." },
   { title: "Plain language, all tabs", text: "Yes, rewrite them" },
+  {
+    title: "Labels and gaps table",
+    text: `* Rename "Leaning" as "Partisanship".
+* Make "Gaps and risks of exclusion" easier to read, eg as columns
+* Rename "Collection" as "Tools"
+* Rename "Data" as "Upload data"`,
+  },
 ];

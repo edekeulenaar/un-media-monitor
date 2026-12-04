@@ -219,13 +219,16 @@
               ${s.audience ? `<dt>Audience</dt><dd>${esc(s.audience)}</dd>` : ""}
               ${(s.key_actors || []).length ? `<dt>Actors</dt><dd>${esc(s.key_actors.join("; "))}</dd>` : ""}
               ${s.access_notes ? `<dt>Access</dt><dd>${esc(s.access_notes)}</dd>` : ""}
-              ${s.leaning ? `<dt>Leaning</dt><dd>${esc(s.leaning)}</dd>` : ""}
+              ${s.leaning ? `<dt>Partisanship</dt><dd>${esc(s.leaning)}</dd>` : ""}
               ${s.monitoring_value ? `<dt>Value</dt><dd>${esc(s.monitoring_value)}</dd>` : ""}
             </dl>
             ${ev ? `<details><summary>Evidence (${(s.evidence || []).length})</summary><ul class="evidence">${ev}</ul></details>` : ""}
           </article>`;
         }).join("")}</div>
-        ${(a.gaps || []).length ? `<h3 class="mt">Gaps and risks of exclusion</h3>${a.gaps.map(g => `<div class="gap ${g.severity === "high" ? "high" : ""}"><b>Excluding ${esc(g.if_excluded)} <span class="tag ${g.severity === "high" ? "bad" : g.severity === "low" ? "ok" : "warn"}">${esc(g.severity || "")}</span></b>Not covered: ${esc(g.missed_actors)}<br>Risk: ${esc(g.risk)}</div>`).join("")}` : ""}
+        ${(a.gaps || []).length ? `<h3 class="mt">Gaps and risks of exclusion</h3>
+        <div class="table-wrap"><table class="gaps-table"><thead><tr><th>Excluded source</th><th>Severity</th><th>Actors not covered</th><th>Risk</th></tr></thead><tbody>
+        ${a.gaps.slice().sort((x, y) => ({ high: 0, medium: 1, low: 2 }[x.severity] ?? 1) - ({ high: 0, medium: 1, low: 2 }[y.severity] ?? 1)).map(g => `<tr class="sev-${esc(g.severity || "medium")}"><td><b>${esc(g.if_excluded)}</b></td><td><span class="tag ${g.severity === "high" ? "bad" : g.severity === "low" ? "ok" : "warn"}">${esc(g.severity || "")}</span></td><td>${esc(g.missed_actors)}</td><td>${esc(g.risk)}</td></tr>`).join("")}
+        </tbody></table></div>` : ""}
         ${(a.cross_cutting_risks || []).length ? `<h3 class="mt">Cross-cutting risks</h3><ul>${a.cross_cutting_risks.map(r => `<li>${esc(r)}</li>`).join("")}</ul>` : ""}
         <div id="selgap-${code}"></div>
         ${(a._sources || []).length ? `<details><summary>All web sources consulted (${a._sources.length})</summary><ul class="evidence">${a._sources.map(s => safeUrl(s.url) ? `<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a></li>` : "").join("")}</ul></details>` : ""}

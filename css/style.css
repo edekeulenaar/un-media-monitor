@@ -211,3 +211,12 @@ table.heatmap td.rationale details{margin-top:4px}
 .tri-method summary{cursor:pointer}
 .tri-method .card{box-shadow:none}
 .status-pill{white-space:nowrap}
+/* gaps table */
+table.gaps-table{width:100%;font-size:.88rem}
+table.gaps-table td{vertical-align:top;line-height:1.45}
+table.gaps-table th:nth-child(1),table.gaps-table td:nth-child(1){width:16%}
+table.gaps-table th:nth-child(2),table.gaps-table td:nth-child(2){width:8%}
+table.gaps-table th:nth-child(3),table.gaps-table td:nth-child(3){width:34%}
+table.gaps-table tr.sev-high td:first-child{box-shadow:inset 4px 0 0 var(--red)}
+table.gaps-table tr.sev-medium td:first-child{box-shadow:inset 4px 0 0 var(--amber)}
+table.gaps-table tr.sev-low td:first-child{box-shadow:inset 4px 0 0 var(--green)}

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Media Monitor for Political Analysis</title>
 <meta name="description" content="Identify media sources per country, pick collection tools, and analyse collected social media data for rhetoric monitoring, triangulation, authenticity, spread and risk.">
-<link rel="stylesheet" href="css/style.css?v=202612041900">
+<link rel="stylesheet" href="css/style.css?v=202612042000">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -30,8 +30,8 @@
   <button role="tab" data-tab="wishlist">Wishlist</button>
   <button role="tab" data-tab="prompts">Prompt design</button>
   <button role="tab" data-tab="sources" class="active">1 · Sources</button>
-  <button role="tab" data-tab="collect">2 · Collection</button>
-  <button role="tab" data-tab="data">3 · Data</button>
+  <button role="tab" data-tab="collect">2 · Tools</button>
+  <button role="tab" data-tab="data">3 · Upload data</button>
   <button role="tab" data-tab="hate">4a · Rhetoric</button>
   <button role="tab" data-tab="triangulate">4b · Triangulation</button>
   <button role="tab" data-tab="auth">4c · Authenticity</button>
@@ -71,7 +71,7 @@
     </div>
 
     <div class="card wish">
-      <div class="row between"><h3>3 · Collection</h3><button class="btn ghost sm" data-goto="collect">2 · Collection →</button></div>
+      <div class="row between"><h3>3 · Tools</h3><button class="btn ghost sm" data-goto="collect">2 · Tools →</button></div>
       <ul>
         <li>Collection tools for each platform, from the <a href="https://edekeulenaar.github.io/eanalytics-2026/resources/cheat-sheet.html" target="_blank" rel="noopener">E-Analytics cheat sheet</a>, with cost, required skills and export fields.</li>
         <li>Upload of the collected spreadsheets; several files form a cross-platform dataset.</li>
@@ -79,7 +79,7 @@
     </div>
 
     <div class="card wish">
-      <div class="row between"><h3>4 · Analyses</h3><button class="btn ghost sm" data-goto="data">3 · Data →</button></div>
+      <div class="row between"><h3>4 · Analyses</h3><button class="btn ghost sm" data-goto="data">3 · Upload data →</button></div>
       <ol class="wish-analyses">
         <li><b>Rhetoric.</b> Counts of terms from a context-specific lexicon, absolute and relative, overall, over time and per actor. Applicable to hate speech or any other type of rhetoric. <a href="#" data-goto="hate">4a →</a></li>
         <li><b>Triangulation.</b> Scoring of actors against criteria based on the UN Charter and the UN Values and Behaviours Framework, with external data. Labels such as aligned, mixed or suspect. <a href="#" data-goto="triangulate">4b →</a></li>
@@ -137,7 +137,7 @@
 <!-- 2. COLLECTION -->
 <section class="panel" id="tab-collect">
   <div class="intro">
-    <h2>Collection</h2>
+    <h2>Tools</h2>
     <p>Data collection tools for the sources selected in step 1 or added below, from the <a href="https://edekeulenaar.github.io/eanalytics-2026/resources/cheat-sheet.html" target="_blank" rel="noopener">E-Analytics methods and tool directory</a>, with cost, required skills and export fields.</p>
   </div>
   <div class="card">
@@ -154,7 +154,7 @@
 <!-- 3. DATA -->
 <section class="panel" id="tab-data">
   <div class="intro">
-    <h2>Data</h2>
+    <h2>Upload data</h2>
     <p>Upload of collected data in CSV, XLSX, JSON or NDJSON format (e.g. Zeeschuimer exports). Several files can be combined into a cross-platform dataset. Files are processed in the browser and not sent to a server.</p>
   </div>
   <div class="card">
@@ -417,12 +417,12 @@
 
 <div id="toast" class="toast" hidden></div>
 
-<script src="js/config.js?v=202612041900"></script>
-<script src="js/prompts.js?v=202612041900"></script>
-<script src="js/data.js?v=202612041900"></script>
-<script src="js/store.js?v=202612041900"></script>
-<script src="js/analysis.js?v=202612041900"></script>
-<script type="module" src="js/llm.js?v=202612041900"></script>
-<script src="js/app.js?v=202612041900"></script>
+<script src="js/config.js?v=202612042000"></script>
+<script src="js/prompts.js?v=202612042000"></script>
+<script src="js/data.js?v=202612042000"></script>
+<script src="js/store.js?v=202612042000"></script>
+<script src="js/analysis.js?v=202612042000"></script>
+<script type="module" src="js/llm.js?v=202612042000"></script>
+<script src="js/app.js?v=202612042000"></script>
 </body>
 </html>
