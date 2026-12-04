@@ -71,4 +71,5 @@ Make sure that the demo (with source analysis, dummy datasets and analyses for I
 * Fix messing padding.
 * Make the triangulation analysis much clearer -- and ready.`,
   },
+  { title: "Plain language", text: "Rename \"Analysis prompts, exactly as sent\" as Analysis prompts. Stop sounding like a fucking AI. Simple, neutral Wikipedia language." },
 ];

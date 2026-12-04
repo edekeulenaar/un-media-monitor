@@ -708,9 +708,9 @@
   function renderTriResults() {
     const labs = st.labels.slice().sort((x, y) => y.min - x.min);
     $("#triSteps").innerHTML = [
-      ["1", "Criteria", `${st.criteria.length} criteria from the UN Charter and the UN Values &amp; Behaviours Framework, each with a weight.`],
-      ["2", "Score", "Each actor gets −2 (clearly contrary) to +2 (clearly aligned) per criterion, from their posts, external data and analyst judgement (or an LLM draft)."],
-      ["3", "Combine", "Weighted average of the criterion scores, from −2 to +2."],
+      ["1", "Criteria", `${st.criteria.length} weighted criteria based on the UN Charter and the UN Values and Behaviours Framework.`],
+      ["2", "Score", "−2 (contrary) to +2 (aligned) per criterion, based on posts, external data and analyst or LLM assessment."],
+      ["3", "Combine", "Weighted average of the criterion scores (−2 to +2)."],
       ["4", "Label", labs.map((l, i) => `<span class="status-pill ${l.color}">${esc(l.name)}</span> ${i < labs.length - 1 ? "≥ " + (+l.min).toFixed(2) : "below"}`).join(" ")],
     ].map(([n, t, d]) => `<div class="tri-step"><div class="n">${n}</div><div><b>${t}</b><div class="small muted">${d}</div></div></div>`).join("");
     const authors = [...new Set(st.rows.map(r => r.author).filter(Boolean))];
@@ -723,7 +723,7 @@
     if (!scored.length) {
       $("#triMethod").open = true;
       $("#triSummary").innerHTML = "";
-      $("#triHeatmap").innerHTML = `<p class="muted">No actors scored yet. ${st.rows.length ? "Score them in the table below, or let the LLM draft scores." : "Upload data in step 3 first."}</p>`;
+      $("#triHeatmap").innerHTML = `<p class="muted">No actors scored. ${st.rows.length ? "Scores are entered in the table below." : "Data is uploaded in step 3."}</p>`;
       return;
     }
     $("#triSummary").innerHTML = labs.map(l => `<div class="kpi ${l.color}"><div class="v">${scored.filter(x => x.lab && x.lab.name === l.name).length}</div><div class="k">${esc(l.name)}</div></div>`).join("")
@@ -736,9 +736,9 @@
         <td class="num"><b>${x.sc == null ? "–" : (x.sc > 0 ? "+" : "") + x.sc.toFixed(2)}</b></td>
         <td>${x.lab ? `<span class="status-pill ${x.lab.color}">${esc(x.lab.name)}</span>${x.s.override ? ' <span class="small muted">(override)</span>' : ""}` : "–"}</td>
         ${st.hateResult ? `<td class="num">${fmtP((hate[x.a] || 0) / (posts[x.a] || 1))}</td>` : ""}
-        <td class="small rationale">${esc(x.s.notes || "")}${x.s.llm ? `<details><summary>LLM draft (${esc(x.s.llm.confidence || "?")} confidence)</summary><p>${esc(x.s.llm.justification || "")}</p><ul class="evidence">${(x.s.llm.evidence || []).slice(0, 5).map(e => `<li>${e.verified === false ? '<span class="tag unv">unverified</span>' : ""}${esc(e.claim)}${e.source && !safeUrl(e.source) ? ` <span class="muted">(${esc(e.source)})</span>` : ""}</li>`).join("")}</ul></details>` : ""}</td></tr>`).join("")}
+        <td class="small rationale">${esc(x.s.notes || "")}${x.s.llm ? `<details><summary>LLM assessment (${esc(x.s.llm.confidence || "?")} confidence)</summary><p>${esc(x.s.llm.justification || "")}</p><ul class="evidence">${(x.s.llm.evidence || []).slice(0, 5).map(e => `<li>${e.verified === false ? '<span class="tag unv">unverified</span>' : ""}${esc(e.claim)}${e.source && !safeUrl(e.source) ? ` <span class="muted">(${esc(e.source)})</span>` : ""}</li>`).join("")}</ul></details>` : ""}</td></tr>`).join("")}
       </tbody></table>
-      <p class="muted small">Cells: green = aligned, red = contrary, darker = stronger; · = not enough evidence. Scores are analyst judgements on the evidence in the dataset, to be reviewed, not findings.</p>`;
+      <p class="muted small">Green: aligned. Red: contrary. Darker shades indicate stronger scores. ·: insufficient evidence.</p>`;
   }
 
   $("#actorFilter").oninput = () => renderActors();
@@ -1036,12 +1036,12 @@
     const box = $("#analysisPrompts");
     if (!window.LLM || !window.LLM.promptExamples) { box.innerHTML = `<p class="muted">Loading…</p>`; return; }
     const st = STORE.state, c = st.countries && st.countries[0];
-    $("#promptCtx").textContent = c ? `(filled in with this project: ${c.name}${st.caseFocus ? ", " + st.caseFocus.split(":")[0] : ""})` : "(placeholders in {braces} are filled in when the tool runs)";
+    $("#promptCtx").textContent = c ? `(${c.name})` : "(placeholders in braces)";
     box.innerHTML = window.LLM.promptExamples().map(p => `<details class="card prompt-card">
       <summary><b>${esc(p.title)}</b> <span class="tag">${esc(p.step)}</span> <span class="tag ${p.search === true ? "ok" : ""}">${p.search === true ? "web search" : "web search optional"}</span></summary>
       <h4>System prompt</h4><pre class="prompt">${esc(p.system)}</pre>
       <h4>User prompt</h4><pre class="prompt">${esc(p.prompt)}</pre>
-    </details>`).join("") + `<details class="card prompt-card"><summary><b>Extra instruction for providers without web search</b> <span class="tag warn">OpenAI · Gemini · Mistral · DeepSeek · xAI</span></summary><pre class="prompt">${esc(window.LLM.noSearchNote || "")}</pre></details>`;
+    </details>`).join("") + `<details class="card prompt-card"><summary><b>Additional instruction for providers without web search</b> <span class="tag warn">OpenAI · Gemini · Mistral · DeepSeek · xAI</span></summary><pre class="prompt">${esc(window.LLM.noSearchNote || "")}</pre></details>`;
   }
   window.addEventListener("llm-ready", renderAnalysisPrompts);
 
