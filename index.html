@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Media Monitor for Political Analysis</title>
 <meta name="description" content="Identify media sources per country, pick collection tools, and analyse collected social media data for rhetoric monitoring, triangulation, authenticity, spread and risk.">
-<link rel="stylesheet" href="css/style.css?v=202612041800">
+<link rel="stylesheet" href="css/style.css?v=202612041900">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -16,7 +16,7 @@
     <span class="logo" aria-hidden="true">◎</span>
     <div>
       <h1>Media Monitor</h1>
-      <p class="sub">Source mapping and social media analysis for political analysis</p>
+      <p class="sub">Media source mapping and social media analysis</p>
     </div>
   </div>
   <div class="row">
@@ -107,8 +107,8 @@
 <!-- 1. SOURCES -->
 <section class="panel active" id="tab-sources">
   <div class="intro">
-    <h2>Identify relevant media sources</h2>
-    <p>Select one or more countries. You get audience-data links (Semrush, DataReportal, StatCounter) and, with an API key, an LLM assessment that searches the web and cites its sources. It covers who uses each source, access restrictions, and which actors you miss if you leave a source out.</p>
+    <h2>Sources</h2>
+    <p>Audience data and an LLM assessment of the media landscape for one or more countries. The assessment covers reach, user groups, access restrictions and the actors not covered when a source is excluded. Claims are based on web search and cited.</p>
   </div>
   <div class="card">
     <label for="countrySearch" class="lbl">Countries</label>
@@ -125,7 +125,7 @@
     <div class="row between">
       <div>
         <h3>LLM source assessment</h3>
-        <p class="muted small">Runs a cited web search for each country. Claims without a source are marked unverified. Always check the cited pages.</p>
+        <p class="muted small">One assessment per country. Claims without a source are marked unverified.</p>
       </div>
       <button class="btn primary" id="runSources" type="button">Assess sources</button>
     </div>
@@ -137,11 +137,11 @@
 <!-- 2. COLLECTION -->
 <section class="panel" id="tab-collect">
   <div class="intro">
-    <h2>Choose collection tools</h2>
-    <p>Tick sources in step 1, or add platforms here. Each platform is matched to tools from the <a href="https://edekeulenaar.github.io/eanalytics-2026/resources/cheat-sheet.html" target="_blank" rel="noopener">E-Analytics methods &amp; tool directory</a>, with cost, skill level and the fields you can expect in the export.</p>
+    <h2>Collection</h2>
+    <p>Data collection tools for the sources selected in step 1 or added below, from the <a href="https://edekeulenaar.github.io/eanalytics-2026/resources/cheat-sheet.html" target="_blank" rel="noopener">E-Analytics methods and tool directory</a>, with cost, required skills and export fields.</p>
   </div>
   <div class="card">
-    <label class="lbl">Platforms / sources to collect from</label>
+    <label class="lbl">Platforms</label>
     <div id="platformChips" class="chips"></div>
     <div class="row">
       <select id="addPlatform"></select>
@@ -154,8 +154,8 @@
 <!-- 3. DATA -->
 <section class="panel" id="tab-data">
   <div class="intro">
-    <h2>Upload collected data</h2>
-    <p>Upload CSV, XLSX, JSON or NDJSON (e.g. a Zeeschuimer export). You can add several files, one per platform, to build a cross-platform dataset. Files are processed in your browser and are not uploaded anywhere.</p>
+    <h2>Data</h2>
+    <p>Upload of collected data in CSV, XLSX, JSON or NDJSON format (e.g. Zeeschuimer exports). Several files can be combined into a cross-platform dataset. Files are processed in the browser and not sent to a server.</p>
   </div>
   <div class="card">
     <div class="row wrap">
@@ -164,7 +164,7 @@
         <input id="fileInput" type="file" accept=".csv,.tsv,.xlsx,.xls,.json,.ndjson,.jsonl,.txt">
       </div>
       <div class="field">
-        <label class="lbl" for="filePlatform">Platform for this file (if no platform column)</label>
+        <label class="lbl" for="filePlatform">Platform (if the file has no platform column)</label>
         <input id="filePlatform" type="text" placeholder="e.g. X, Telegram, TikTok" list="platformList">
         <datalist id="platformList"></datalist>
       </div>
@@ -172,7 +172,7 @@
     </div>
     <div id="mappingBox" hidden>
       <h3>Map columns</h3>
-      <p class="muted small">Columns were guessed. Text and date are needed for most analyses. Author is needed for per-actor and authenticity analysis.</p>
+      <p class="muted small">Columns are detected automatically. Most analyses require text and date; per-actor and authenticity analyses also require author.</p>
       <div id="mappingGrid" class="mapping"></div>
       <div class="row">
         <button class="btn primary" id="addFileBtn" type="button">Add to dataset</button>
@@ -197,13 +197,13 @@
 <!-- 4a. RHETORIC (keyword lexicons) -->
 <section class="panel" id="tab-hate">
   <div class="intro">
-    <h2>Rhetoric &amp; narrative monitoring</h2>
-    <p>Track any kind of rhetoric with a keyword lexicon you define: hate speech and incitement, mis- and disinformation narratives, anti-UN or anti-peacekeeping sentiment, election-related rhetoric, gendered attacks, or peace and reconciliation messaging. You get absolute counts and the share of all posts, overall, over time and per actor. Keyword matching misses coded language and over-counts quoted or ironic uses, so read a sample of the matches before reporting.</p>
+    <h2>Rhetoric</h2>
+    <p>Counts of posts matching a keyword lexicon, in absolute numbers and as a share of all posts, overall, over time and per actor. Applicable to hate speech, disinformation narratives, anti-UN sentiment, election-related rhetoric, gendered attacks or peace messaging. Keyword matching does not detect coded language and also counts quotations and ironic uses.</p>
   </div>
   <div class="grid2">
     <div class="card">
       <h3>Lexicon</h3>
-      <label class="lbl" for="rhetoricFocus">What are you tracking?</label>
+      <label class="lbl" for="rhetoricFocus">Type of rhetoric</label>
       <div class="row wrap">
         <select id="rhetoricPreset">
           <option value="">Choose a use case…</option>
@@ -215,9 +215,9 @@
           <option>Peace, dialogue and reconciliation messaging</option>
           <option>Calls for protest or mobilisation</option>
         </select>
-        <input id="rhetoricFocus" type="text" placeholder="…or describe it in your own words" style="flex:1;min-width:200px">
+        <input id="rhetoricFocus" type="text" placeholder="or a custom description" style="flex:1;min-width:200px">
       </div>
-      <p class="muted small">One term per line. Optional: <code>term, category, weight</code>. Use <code>*</code> as a wildcard (e.g. <code>mobilis*</code>). Categories let you compare sub-themes; weights give an intensity score.</p>
+      <p class="muted small">One term per line, optionally as <code>term, category, weight</code>. <code>*</code> is a wildcard (e.g. <code>mobilis*</code>). Categories group terms into sub-themes; weights produce an intensity score.</p>
       <textarea id="lexicon" rows="12" placeholder="peacekeep* go home, anti-UN, 2&#10;foreign occupiers, anti-UN, 3&#10;rigged, election delegitimisation, 1"></textarea>
       <div class="row wrap">
         <input id="lexiconFile" type="file" accept=".csv,.txt,.xlsx">
@@ -263,17 +263,17 @@
           <option value="both">Both</option>
         </select>
       </div>
-      <p class="muted small">Score each criterion from −2 (clearly contrary) to +2 (clearly aligned). Weights multiply the score.</p>
+      <p class="muted small">Scores from −2 (contrary) to +2 (aligned). The weight is a multiplier.</p>
       <div id="criteriaList"></div>
       <button class="btn ghost" id="addCriterion" type="button">+ Add criterion</button>
     </div>
     <div class="card">
       <h3>Labels</h3>
-      <p class="muted small">An actor gets the first label whose minimum score (weighted average, −2 to +2) it reaches. Order from highest to lowest.</p>
+      <p class="muted small">Each actor receives the first label whose minimum score it reaches, from highest to lowest.</p>
       <div id="labelList"></div>
       <button class="btn ghost" id="addLabel" type="button">+ Add label</button>
       <h3 class="mt">External data</h3>
-      <p class="muted small">Optional CSV/XLSX with an <code>actor</code> column (matching author names) plus any attributes (role, party, sanctions listing, ACLED events…).</p>
+      <p class="muted small">Optional CSV or XLSX file with an <code>actor</code> column matching author names, and further attributes (e.g. role, party, sanctions listings, ACLED events).</p>
       <input id="externalFile" type="file" accept=".csv,.xlsx,.xls">
       <div id="externalStatus" class="small muted"></div>
     </div>
@@ -298,8 +298,8 @@
 <!-- 4c. AUTHENTICITY -->
 <section class="panel" id="tab-auth">
   <div class="intro">
-    <h2>Account authenticity</h2>
-    <p>A transparent, BotOrNot-style heuristic computed from your dataset: posting rate, regularity, 24-hour activity, duplicate content, repost share, account age, follower ratio and handle pattern. It also flags coordinated posting (the same text from several accounts within a short window). These are signals, not verdicts. Check flagged accounts by hand or with a dedicated service.</p>
+    <h2>Authenticity</h2>
+    <p>Bot indicators per account, in the style of BotOrNot: posting rate, regularity, 24-hour activity, duplicate content, share of reposts, account age, follower ratio and handle pattern. Coordinated posting is flagged when several accounts publish the same text within a short time window. Flagged accounts require manual review.</p>
   </div>
   <div class="card">
     <h3>Feature weights</h3>
@@ -317,8 +317,8 @@
 <!-- 4d. SPREAD -->
 <section class="panel" id="tab-spread">
   <div class="intro">
-    <h2>Information spread</h2>
-    <p>Track a word, phrase, hashtag, URL or the text of a post over time, within one platform or across platforms. You get when it first appeared on each platform, who amplified it and how fast it crossed over.</p>
+    <h2>Spread</h2>
+    <p>Occurrence of a word, phrase, hashtag, URL or post over time, within and across platforms, with the first appearance on each platform and the main amplifying accounts.</p>
   </div>
   <div class="card">
     <div class="row wrap">
@@ -348,8 +348,8 @@
 <!-- 4e. RISK -->
 <section class="panel" id="tab-risk">
   <div class="intro">
-    <h2>Risk benchmarks</h2>
-    <p>Define what counts as rising risk, for example "the share of posts with incitement terms rises more than 50% above its baseline", and see each indicator's status in the latest period. Indicators use the lexicon, authenticity scores and spread query from the other tabs.</p>
+    <h2>Risk</h2>
+    <p>User-defined risk indicators, for example an increase of more than 50% in the share of posts with incitement terms compared with a baseline. The status of each indicator refers to the latest period. Indicators use the lexicon, authenticity scores and spread query from the other tabs.</p>
   </div>
   <div class="card">
     <div class="row between wrap"><h3>Indicators</h3>
@@ -368,7 +368,7 @@
 </main>
 
 <footer class="foot">
-  <p>Data stays in your browser except text you choose to send to the LLM. Settings, lexicons, criteria and benchmarks are saved locally. <button class="linkbtn" id="exportProject" type="button">Export project</button> · <label class="linkbtn">Import project<input type="file" id="importProject" accept=".json" hidden></label></p>
+  <p>Data is stored in the browser. Only text submitted for LLM analysis is sent to the provider. <button class="linkbtn" id="exportProject" type="button">Export project</button> · <label class="linkbtn">Import project<input type="file" id="importProject" accept=".json" hidden></label></p>
 </footer>
 
 <dialog id="settings">
@@ -417,12 +417,12 @@
 
 <div id="toast" class="toast" hidden></div>
 
-<script src="js/config.js?v=202612041800"></script>
-<script src="js/prompts.js?v=202612041800"></script>
-<script src="js/data.js?v=202612041800"></script>
-<script src="js/store.js?v=202612041800"></script>
-<script src="js/analysis.js?v=202612041800"></script>
-<script type="module" src="js/llm.js?v=202612041800"></script>
-<script src="js/app.js?v=202612041800"></script>
+<script src="js/config.js?v=202612041900"></script>
+<script src="js/prompts.js?v=202612041900"></script>
+<script src="js/data.js?v=202612041900"></script>
+<script src="js/store.js?v=202612041900"></script>
+<script src="js/analysis.js?v=202612041900"></script>
+<script type="module" src="js/llm.js?v=202612041900"></script>
+<script src="js/app.js?v=202612041900"></script>
 </body>
 </html>

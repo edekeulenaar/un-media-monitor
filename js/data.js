@@ -12,9 +12,9 @@ window.REF = (function () {
     return [
       { name: "Semrush · trending websites", url: `https://www.semrush.com/trending-websites/${semrushCode(c.code)}/all`, desc: "Most-visited websites (news, social, messaging) in this country" },
       { name: "Semrush · news & media", url: `https://www.semrush.com/trending-websites/${semrushCode(c.code)}/news-and-media`, desc: "Top news and media websites" },
-      { name: `DataReportal · Digital ${year}`, url: `https://datareportal.com/reports/digital-${year}-${slug(c.name)}`, desc: "Users per platform, share of population (try the previous year if not out yet)" },
+      { name: `DataReportal · Digital ${year}`, url: `https://datareportal.com/reports/digital-${year}-${slug(c.name)}`, desc: "Users per platform and share of population (the previous year's report applies if the current one is not yet published)" },
       { name: "StatCounter · social media share", url: `https://gs.statcounter.com/social-media-stats/all/${statcounterSlug[c.code] || slug(c.name)}`, desc: "Share of referral traffic per platform, by month" },
-      { name: "Telemetrio · Telegram rankings", url: `https://telemetr.io/en/channels?country=${c.code.toLowerCase()}`, desc: "Top Telegram channels by country (check the country filter)" },
+      { name: "Telemetrio · Telegram rankings", url: `https://telemetr.io/en/channels?country=${c.code.toLowerCase()}`, desc: "Top Telegram channels by country" },
       { name: "Freedom on the Net", url: `https://freedomhouse.org/country/${slug(c.name)}/freedom-net/${year - 1}`, desc: "Platform blocking, VPN use, internet shutdowns" },
     ];
   }

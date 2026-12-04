@@ -91,9 +91,9 @@
     $("#keyLabel").textContent = `Your ${p.label} API key`;
     $("#keyOptional").hidden = !shared;
     const st = $("#providerStatus");
-    st.textContent = shared ? "A shared key is available for this provider, so it works without a key of your own (hourly limit applies). Add your own key to skip the limit."
+    st.textContent = shared ? "A shared key is available for this provider (hourly limit applies). A personal key removes the limit."
       : (id !== "anthropic" && !SHARED) ? "This provider needs the site's proxy, which is not configured."
-      : "No shared key for this provider: add your own key below.";
+      : "No shared key is available for this provider. A personal key is required.";
     st.style.background = shared ? "var(--green-soft)" : "var(--amber-soft)";
     st.style.color = shared ? "var(--green)" : "var(--amber)";
     $("#noSearchNote").hidden = !!p.search;
@@ -130,7 +130,7 @@
     toast(`Settings saved · ${PROV[STORE.provider()].label}, ${STORE.modelFor()}`);
   };
   function needLLM() {
-    if (!window.LLM) { toast("The LLM module is still loading or could not load. Check your connection."); return false; }
+    if (!window.LLM) { toast("The LLM module is loading or could not be loaded."); return false; }
     const id = STORE.provider();
     if (id !== "anthropic" && !SHARED) { $("#openSettings").click(); toast("This provider needs the site's proxy."); return false; }
     if (!STORE.keyFor() && !(SHARED && sharedAvail[id])) { $("#openSettings").click(); toast(`Add a ${PROV[id].label} API key, or pick a provider with a shared key`); return false; }
@@ -189,7 +189,7 @@
         setStatus(stEl, `${c.name}: ${esc(e.message || e)}`, true); btn.disabled = false; return;
       }
     }
-    setStatus(stEl, "Done. Tick the sources you want to monitor, then go to step 2.");
+    setStatus(stEl, "Assessment complete. Sources to monitor are selected with the checkboxes.");
     btn.disabled = false;
   };
 
@@ -225,11 +225,11 @@
             ${ev ? `<details><summary>Evidence (${(s.evidence || []).length})</summary><ul class="evidence">${ev}</ul></details>` : ""}
           </article>`;
         }).join("")}</div>
-        ${(a.gaps || []).length ? `<h3 class="mt">Gaps and risks of exclusion</h3>${a.gaps.map(g => `<div class="gap ${g.severity === "high" ? "high" : ""}"><b>If you leave out ${esc(g.if_excluded)} <span class="tag ${g.severity === "high" ? "bad" : g.severity === "low" ? "ok" : "warn"}">${esc(g.severity || "")}</span></b>You miss: ${esc(g.missed_actors)}<br>Risk: ${esc(g.risk)}</div>`).join("")}` : ""}
+        ${(a.gaps || []).length ? `<h3 class="mt">Gaps and risks of exclusion</h3>${a.gaps.map(g => `<div class="gap ${g.severity === "high" ? "high" : ""}"><b>Excluding ${esc(g.if_excluded)} <span class="tag ${g.severity === "high" ? "bad" : g.severity === "low" ? "ok" : "warn"}">${esc(g.severity || "")}</span></b>Not covered: ${esc(g.missed_actors)}<br>Risk: ${esc(g.risk)}</div>`).join("")}` : ""}
         ${(a.cross_cutting_risks || []).length ? `<h3 class="mt">Cross-cutting risks</h3><ul>${a.cross_cutting_risks.map(r => `<li>${esc(r)}</li>`).join("")}</ul>` : ""}
         <div id="selgap-${code}"></div>
         ${(a._sources || []).length ? `<details><summary>All web sources consulted (${a._sources.length})</summary><ul class="evidence">${a._sources.map(s => safeUrl(s.url) ? `<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a></li>` : "").join("")}</ul></details>` : ""}
-        <p class="disclaimer">AI-generated first assessment based on web search. Check the cited sources before relying on it. Reach figures and access conditions change quickly.</p>
+        <p class="disclaimer">LLM assessment based on web search. Reach figures and access conditions change frequently; cited sources should be checked.</p>
       </div>`;
     }).join("");
     $$('input[type=checkbox][data-code]', out).forEach(cb => cb.onchange = () => {
@@ -251,9 +251,9 @@
       const open = (a.gaps || []).filter(g => !sel.some(n => (g.if_excluded || "").toLowerCase().includes(n) || n.includes((g.if_excluded || "").toLowerCase())));
       const notSel = (a.sources || []).filter(s => !sel.includes(s.name.toLowerCase()));
       const missedActors = [...new Set(notSel.flatMap(s => s.key_actors || []))];
-      el.innerHTML = `<div class="card" style="background:var(--surface2)"><h3>Your selection (${sel.length} sources)</h3>
-        ${open.length ? `<p><b>${open.length} gap(s) stay open:</b> ${open.map(g => `${esc(g.if_excluded)} (${esc(g.severity || "?")})`).join(", ")}.</p>` : `<p>All listed gaps are covered by your selection.</p>`}
-        ${missedActors.length ? `<p class="small"><b>Actors linked only to sources you did not select:</b> ${esc(missedActors.slice(0, 20).join("; "))}</p>` : ""}
+      el.innerHTML = `<div class="card" style="background:var(--surface2)"><h3>Selection (${sel.length} sources)</h3>
+        ${open.length ? `<p><b>Open gaps (${open.length}):</b> ${open.map(g => `${esc(g.if_excluded)} (${esc(g.severity || "?")})`).join(", ")}.</p>` : `<p>The selection covers all listed gaps.</p>`}
+        ${missedActors.length ? `<p class="small"><b>Actors linked only to unselected sources:</b> ${esc(missedActors.slice(0, 20).join("; "))}</p>` : ""}
       </div>`;
     });
   }
@@ -279,7 +279,7 @@
 
   function renderCollection() {
     const used = platformsInUse();
-    $("#platformChips").innerHTML = [...used.keys()].map(id => `<span class="chip">${esc(id)}${used.get(id).length ? ` <span class="small">(${esc(used.get(id).slice(0, 3).join(", "))}${used.get(id).length > 3 ? "…" : ""})</span>` : ""} <button data-id="${esc(id)}" aria-label="Remove">×</button></span>`).join("") || `<span class="muted small">Nothing selected. Tick sources in step 1 or add a platform.</span>`;
+    $("#platformChips").innerHTML = [...used.keys()].map(id => `<span class="chip">${esc(id)}${used.get(id).length ? ` <span class="small">(${esc(used.get(id).slice(0, 3).join(", "))}${used.get(id).length > 3 ? "…" : ""})</span>` : ""} <button data-id="${esc(id)}" aria-label="Remove">×</button></span>`).join("") || `<span class="muted small">No platform selected. Platforms are selected in step 1 or added here.</span>`;
     $$("#platformChips button").forEach(b => b.onclick = () => {
       const id = b.dataset.id;
       st.extraPlatforms = st.extraPlatforms.filter(x => x !== id);
@@ -299,7 +299,7 @@
         }).join("")}
         ${!tools.length && !p.gap ? `<p class="muted">No tool listed for this platform in the directory.</p>` : ""}
       </div>`;
-    }).join("") + (used.size ? `<div class="card small muted">After collecting, upload the export in step 3. Exports usually include text, date, author and engagement columns, which you map once on upload. Collect only public data, follow platform terms and your office's data protection rules, and do not collect private messages.</div>` : "");
+    }).join("") + (used.size ? `<div class="card small muted">Exports are uploaded in step 3. They usually include text, date, author and engagement columns. Collection should be limited to public data and follow platform terms and applicable data protection rules.</div>` : "");
   }
 
   // =====================================================================
@@ -527,7 +527,7 @@
     if (!needLLM()) return;
     const b = $("#suggestLexicon"), s = $("#lexiconStatus"); b.disabled = true;
     try {
-      if (!focusLabel()) { setStatus(s, "Say what you are tracking first (choose a use case or describe it).", true); b.disabled = false; $("#rhetoricFocus").focus(); return; }
+      if (!focusLabel()) { setStatus(s, "A type of rhetoric is required (preset or description).", true); b.disabled = false; $("#rhetoricFocus").focus(); return; }
       const res = await LLM.suggestLexicon(st.countries, st.caseFocus, focusLabel(), m => setStatus(s, spin(m)));
       const lines = (res.terms || []).map(t => `${t.term}, ${t.category || "uncategorised"}, ${t.weight || 1}`);
       const lx = $("#lexicon"); lx.value = (lx.value.trim() ? lx.value.trim() + "\n" : "") + "# LLM-suggested — review before use\n" + lines.join("\n");
@@ -566,7 +566,7 @@
         <div class="card"><div class="row between"><h3>Per actor</h3><button class="btn ghost sm" id="expHateActors">Export</button></div><div class="table-wrap" id="hateActors" style="max-height:480px"></div></div>
         <div class="card"><h3>Terms</h3><div class="table-wrap" id="hateTerms" style="max-height:480px"></div></div>
       </div>
-      <div class="card"><div class="row between"><h3>Matched posts</h3><button class="btn ghost sm" id="expHatePosts">Export</button></div><p class="small muted">Read these to spot false positives (quotes, counter-speech, other meanings).</p><div class="table-wrap" id="hatePosts" style="max-height:520px"></div></div>`;
+      <div class="card"><div class="row between"><h3>Matched posts</h3><button class="btn ghost sm" id="expHatePosts">Export</button></div><p class="small muted">Sample for checking false positives (quotations, counter-speech, other meanings).</p><div class="table-wrap" id="hatePosts" style="max-height:520px"></div></div>`;
     if (res.platforms.length > 1) table($("#hatePlat"), res.platforms, [
       { key: "platform", label: "Platform" }, { key: "posts", label: "Posts", num: true, render: r => fmtN(r.posts) },
       { key: "hate", label: "Matches", num: true, render: r => fmtN(r.hate) }, { key: "share", label: "Share", num: true, render: r => fmtP(r.share) }], { sortKey: "share" });
@@ -607,7 +607,7 @@
       <input type="number" data-i="${i}" data-f="weight" value="${c.weight}" step="0.5" min="0" title="Weight">
       <button class="iconbtn" data-del="${i}" title="Remove">×</button>
       <textarea rows="2" data-i="${i}" data-f="desc" placeholder="What counts as aligned / contrary? Reference (e.g. Charter article)">${esc(c.desc)}${c.ref ? "" : ""}</textarea>
-    </div>`).join("") || `<p class="muted small">No criteria yet. Load a preset or add your own.</p>`;
+    </div>`).join("") || `<p class="muted small">No criteria. Criteria can be loaded from a preset or added manually.</p>`;
     $$("#criteriaList [data-f]").forEach(el => el.onchange = () => { const c = st.criteria[+el.dataset.i]; c[el.dataset.f] = el.dataset.f === "weight" ? +el.value : el.value; STORE.save(); renderActors(); });
     $$("#criteriaList [data-del]").forEach(b => b.onclick = () => { st.criteria.splice(+b.dataset.del, 1); STORE.save(); renderCriteria(); renderActors(); });
   }
@@ -661,7 +661,7 @@
     renderCriteria(); renderLabels();
     const el = $("#actorTable");
     renderTriResults();
-    if (!st.rows.length) { el.innerHTML = `<p class="muted">Upload data in step 3 to list actors.</p>`; return; }
+    if (!st.rows.length) { el.innerHTML = `<p class="muted">Actors are listed once data is uploaded in step 3.</p>`; return; }
     const counts = {};
     st.rows.forEach(r => { if (!r.author) return; const c = counts[r.author] || (counts[r.author] = { author: r.author, posts: 0, hate: 0, platforms: new Set() }); c.posts++; if (r._hate) c.hate++; c.platforms.add(r.platform); });
     let list = Object.values(counts).sort((a, b) => b.posts - a.posts);
@@ -762,7 +762,7 @@
         STORE.save(); renderActors();
       } catch (e) { setStatus(s, `${esc(a)}: ${esc(e.message)}`, true); b.disabled = false; return; }
     }
-    setStatus(s, "Done. LLM scores fill only empty cells, so your own scores are kept. Review each assessment.");
+    setStatus(s, "Assessment complete. LLM scores were added to empty cells only; existing scores are unchanged.");
     b.disabled = false;
   };
   $("#exportActors").onclick = () => {
@@ -798,10 +798,10 @@
         <div class="kpi"><div class="v">${fmtN(res.clusters.length)}</div><div class="k">Coordinated clusters</div></div>
       </div><div class="chartbox" style="height:220px"><canvas id="botHist"></canvas></div></div>
       <div class="card"><div class="row between"><h3>Accounts</h3><button class="btn ghost sm" id="expBots">Export</button></div>
-        <p class="small muted">Feature values run from 0 (human-like) to 1 (automation-like). Coverage is the number of features the data allowed (more is more reliable). Add follower, following and account-creation columns for better scores.</p>
+        <p class="small muted">Feature values range from 0 (human-like) to 1 (automation-like). Coverage is the number of features available in the data; follower, following and account-creation columns increase coverage.</p>
         <div class="table-wrap" id="botTable" style="max-height:560px"></div></div>
       <div class="card"><h3>Coordinated posting</h3><p class="small muted">Identical text (ignoring links, punctuation and case) posted by several accounts within the time window.</p><div class="table-wrap" id="coordTable" style="max-height:480px"></div></div>
-      <p class="disclaimer">Heuristic signals only. Bot detection tools, including Botometer and BotOrNot-type classifiers, have documented false positive rates; organisations, news outlets and very active humans often score high. Check flagged accounts by hand (profile, history, reverse image search) before calling any account inauthentic.</p>`;
+      <p class="disclaimer">Heuristic indicators. Bot detection tools, including Botometer and BotOrNot-type classifiers, have documented false positive rates; organisations, news outlets and very active users often score high. Flagged accounts require manual review (profile, history, reverse image search).</p>`;
     chart("botHist", { type: "bar", data: { labels: hist.map((_, i) => `${(i / 10).toFixed(1)}–${((i + 1) / 10).toFixed(1)}`), datasets: [{ label: "Accounts", data: hist, backgroundColor: hist.map((_, i) => i / 10 >= thr ? "#c0392b" : "#1a5fb4") }] }, options: { plugins: { legend: { display: false } }, scales: { x: { title: { display: true, text: "Automation score" } } } } });
     const fb = (v) => v == null ? '<span class="muted">–</span>' : `<span class="bar ${v > .6 ? "risk" : ""}" style="width:44px;display:inline-block" title="${v.toFixed(2)}"><i style="width:${v * 100}%"></i></span>`;
     const cols = [
@@ -849,7 +849,7 @@
       </div>
       <div class="row"><label class="check small"><input type="checkbox" id="spreadCum" checked> Cumulative</label></div>
       <div class="chartbox"><canvas id="spreadChart"></canvas></div></div>
-      ${res.platforms.length > 1 ? `<div class="card"><h3>Cross-platform path</h3><p class="small muted">The order in which the item reached each platform, and the lag after its first appearance.</p><div class="table-wrap" id="spreadPath"></div></div>` : ""}
+      ${res.platforms.length > 1 ? `<div class="card"><h3>Cross-platform path</h3><p class="small muted">Order in which the item appeared on each platform, and the delay after its first appearance.</p><div class="table-wrap" id="spreadPath"></div></div>` : ""}
       <div class="grid2">
         <div class="card"><h3>Top amplifiers</h3><div class="table-wrap" id="spreadAmp" style="max-height:440px"></div></div>
         <div class="card"><div class="row between"><h3>Posts</h3><button class="btn ghost sm" id="expSpread">Export</button></div><div class="table-wrap" id="spreadPosts" style="max-height:440px"></div></div>
@@ -895,7 +895,7 @@
       <input type="number" data-i="${i}" data-f="amber" value="${ind.amber}" step="any">
       <input type="number" data-i="${i}" data-f="red" value="${ind.red}" step="any">
       <button class="iconbtn" data-del="${i}">×</button></div>`).join("") +
-      `<p class="small muted">Above threshold: the value itself, with % metrics in percent (10 = 10%). Change vs baseline: % change against the average of the previous N periods. Rising trend: slope over the last N periods as a % of the mean per period. Bot share needs the Authenticity tab to be run; spread count uses the query in the Spread tab.</p>`;
+      `<p class="small muted">Above threshold: the value itself, with % metrics in percent (10 = 10%). Change vs baseline: % change against the average of the previous N periods. Rising trend: slope over the last N periods as a % of the mean per period. Bot share requires the Authenticity analysis; spread count uses the query from the Spread tab.</p>`;
     $$("#indicatorList [data-f]").forEach(el => el.onchange = () => { const ind = st.indicators[+el.dataset.i]; ind[el.dataset.f] = el.type === "number" ? +el.value : el.value; STORE.save(); if (el.dataset.f === "rule") renderIndicators(); });
     $$("#indicatorList [data-del]").forEach(b => b.onclick = () => { st.indicators.splice(+b.dataset.del, 1); STORE.save(); renderIndicators(); });
   }
